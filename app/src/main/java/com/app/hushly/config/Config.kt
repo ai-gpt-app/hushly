@@ -15,4 +15,154 @@ object Config {
 
     /** Number of milliseconds in one minute. */
     const val MILLIS_PER_MINUTE = 60_000L
+
+    /** Highest value of a grayscale pixel. The lowest is 0. */
+    const val MAX_PIXEL_VALUE = 255
+
+    /** Number of neighbours around a pixel, and so the number of bits in an LBP code. */
+    const val LBP_NEIGHBOUR_COUNT = 8
+
+    /** Number of distinct LBP codes: 2 to the power of [LBP_NEIGHBOUR_COUNT]. */
+    const val LBP_CODE_COUNT = 256
+
+    /** Number of histogram bins: 58 uniform patterns plus one shared bin for the rest. */
+    const val LBP_BIN_COUNT = 59
+
+    /** Bin shared by all non-uniform codes. It is the last bin. */
+    const val LBP_NON_UNIFORM_BIN = LBP_BIN_COUNT - 1
+
+    /** A code is uniform when its bits, read in a circle, switch 0/1 at most this often. */
+    const val MAX_UNIFORM_TRANSITIONS = 2
+
+    /** Pixels skipped on every image edge, because they lack 8 neighbours. */
+    const val LBP_BORDER = 1
+
+    /** Smallest image side that still has one pixel with 8 neighbours. */
+    const val LBP_MIN_IMAGE_SIDE = 2 * LBP_BORDER + 1
+
+    /** The face is split into this many cells per side (a square grid). */
+    const val GRID_CELLS_PER_SIDE = 8
+
+    /** Total number of grid cells. */
+    const val GRID_CELL_COUNT = GRID_CELLS_PER_SIDE * GRID_CELLS_PER_SIDE
+
+    /** Length of the face description: one histogram per cell. */
+    const val FEATURE_VECTOR_SIZE = GRID_CELL_COUNT * LBP_BIN_COUNT
+
+    /** Child frames in a row that must agree before the child is confirmed. */
+    const val REQUIRED_CONSECUTIVE_FRAMES = 5
+
+    /** The other person's distance must be at least this many times the matched person's. */
+    const val MATCH_MARGIN_RATIO = 1.2f
+
+    /** Calibrated threshold = worst leave-one-out distance times this, for natural variation. */
+    const val THRESHOLD_HEADROOM_RATIO = 1.1f
+
+    /** Fewest samples per person that leave-one-out testing can work with. */
+    const val MIN_CALIBRATION_SAMPLES = 2
+
+    /** Width and height, in pixels, of the normalised face handed to feature extraction. */
+    const val FACE_SIZE = 128
+
+    /** Number of grayscale levels: every value from 0 to [MAX_PIXEL_VALUE]. */
+    const val PIXEL_LEVEL_COUNT = MAX_PIXEL_VALUE + 1
+
+    /** Distance from a pixel's top-left corner to its centre, in pixels. */
+    const val PIXEL_CENTER_OFFSET = 0.5f
+
+    /**
+     * Gamma exponent. Below 1 brightens dark areas, above 1 darkens them.
+     * A starting guess, to be tuned on real faces.
+     */
+    const val GAMMA_VALUE = 0.5f
+
+    /** Longest time, in minutes, the camera stays on for one check before giving up. */
+    const val VERIFY_WINDOW_MINUTES = 2
+
+    /** Lowest cooldown a parent can set, in minutes. 0 means no waiting. */
+    const val MIN_COOLDOWN_MINUTES = 0
+
+    /** AES key length in bits. */
+    const val AES_KEY_BITS = 256
+
+    /** Length in bits of the GCM authentication tag. */
+    const val GCM_TAG_BITS = 128
+
+    /** Length in bytes of the GCM initialisation vector. */
+    const val GCM_IV_BYTES = 12
+
+    /** Number of bits in a byte, used to convert the tag length. */
+    const val BITS_PER_BYTE = 8
+
+    /** First byte of every sealed blob, so the format can change later. */
+    const val SEALED_FORMAT_VERSION: Byte = 1
+
+    /** First number of every serialised template set, for the same reason. */
+    const val TEMPLATE_FORMAT_VERSION = 1
+
+    /** Most templates stored per person. Stops corrupt data from asking for huge lists. */
+    const val MAX_STORED_TEMPLATES_PER_PERSON = 50
+
+    /** Name of the Android Keystore provider. */
+    const val KEYSTORE_PROVIDER = "AndroidKeyStore"
+
+    /** Alias of the key that protects all stored data. */
+    const val KEYSTORE_KEY_ALIAS = "hushly_storage_key"
+
+    /** Name of the AES-GCM cipher transformation. */
+    const val AES_GCM_TRANSFORMATION = "AES/GCM/NoPadding"
+
+    /** File name of the encrypted face templates. */
+    const val TEMPLATES_FILE_NAME = "templates.bin"
+
+    /** Fewest digits in a parent PIN. */
+    const val MIN_PIN_LENGTH = 4
+
+    /** Most digits in a parent PIN. */
+    const val MAX_PIN_LENGTH = 12
+
+    /** Length in bytes of the random salt mixed into every PIN hash. */
+    const val PIN_SALT_BYTES = 16
+
+    /** Length in bits of the PIN hash. */
+    const val PIN_HASH_BITS = 256
+
+    /** Length in bytes of the PIN hash. */
+    const val PIN_HASH_BYTES = PIN_HASH_BITS / BITS_PER_BYTE
+
+    /** Rounds of PBKDF2. A starting guess: tune on a real phone for about a quarter of a second. */
+    const val PIN_ITERATIONS = 100_000
+
+    /** Name of the PIN hashing algorithm. */
+    const val PIN_HASH_ALGORITHM = "PBKDF2WithHmacSHA256"
+
+    /** File name of the encrypted PIN record. */
+    const val PIN_FILE_NAME = "pin.bin"
+
+    /** First number of every serialised PIN record, so the format can change later. */
+    const val PIN_RECORD_FORMAT_VERSION = 1
+
+    /** Wrong PINs in a row that are allowed before the first lockout. */
+    const val LOCKOUT_FREE_ATTEMPTS = 5
+
+    /** Length of the first lockout, in minutes. Each further wrong PIN doubles it. */
+    const val LOCKOUT_BASE_MINUTES = 1
+
+    /** Longest lockout, in minutes. Short, so a child cannot block the parent for long. */
+    const val LOCKOUT_MAX_MINUTES = 15
+
+    /** Doubling stops after this many steps, far more than the cap needs. */
+    const val LOCKOUT_MAX_DOUBLINGS = 10
+
+    /** File name of the encrypted parent settings. */
+    const val SETTINGS_FILE_NAME = "settings.bin"
+
+    /** First number of the serialised settings, so the format can change later. */
+    const val SETTINGS_FORMAT_VERSION = 1
+
+    /** File name of the encrypted saved monitor state. */
+    const val MONITOR_STATE_FILE_NAME = "monitor_state.bin"
+
+    /** First number of the serialised monitor state, so the format can change later. */
+    const val MONITOR_STATE_FORMAT_VERSION = 1
 }
