@@ -165,4 +165,34 @@ object Config {
 
     /** First number of the serialised monitor state, so the format can change later. */
     const val MONITOR_STATE_FORMAT_VERSION = 1
+
+    /** Camera images the reader may hold at once. Each one is closed as soon as it is read. */
+    const val CAMERA_MAX_IMAGES = 2
+
+    /** Name of the thread that runs all camera work. */
+    const val CAMERA_THREAD_NAME = "hushly-camera"
+
+    /** How many recent face-detection results are kept to pair with images. */
+    const val FACE_RESULT_HISTORY = 8
+
+    /** Clockwise rotation of 90 degrees. */
+    const val QUARTER_TURN_DEGREES = 90
+
+    /** Clockwise rotation of 180 degrees. */
+    const val HALF_TURN_DEGREES = 180
+
+    /** Clockwise rotation of 270 degrees. */
+    const val THREE_QUARTER_TURN_DEGREES = 270
+
+    /** Largest gap, in nanoseconds, between an image and the face result paired with it. */
+    const val FACE_RESULT_MAX_GAP_NANOS = 200_000_000L
+
+    /** Requested camera frame width in pixels. */
+    const val FRAME_WIDTH = 640
+
+    /** Requested camera frame height in pixels. */
+    const val FRAME_HEIGHT = 480
+
+    /** Minimum interval in milliseconds between delivered camera frames. */
+    const val CAMERA_THROTTLE_MILLIS = 1_000L
 }
