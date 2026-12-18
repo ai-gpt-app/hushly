@@ -195,4 +195,28 @@ object Config {
 
     /** Minimum interval in milliseconds between delivered camera frames. */
     const val CAMERA_THROTTLE_MILLIS = 1_000L
+
+    /** Lowest score, from 1 to 100, at which a face reported by the phone is trusted. */
+    const val MIN_HARDWARE_FACE_SCORE = 50
+
+    /** Smallest face width, as a share of the upright image width. Smaller faces are ignored. */
+    const val MIN_FACE_WIDTH_RATIO = 0.2f
+
+    /** Largest relative difference between two image shapes that still counts as the same. */
+    const val MAX_ASPECT_RATIO_DIFFERENCE = 0.02f
+
+    /** Eyes closer together than this share of the face width are not trusted. */
+    const val MIN_EYE_DISTANCE_RATIO = 0.2f
+
+    /** Lowest confidence, from 0 to 1, at which a face found by the platform detector counts. */
+    const val MIN_PLATFORM_CONFIDENCE = 0.4f
+
+    /** A face box is this many times as wide as the distance between the eyes. */
+    const val EYE_DISTANCE_TO_FACE_WIDTH = 2.5f
+
+    /** The eye line sits this share of the way down a face box, measured from the top. */
+    const val EYE_LINE_POSITION = 0.4f
+
+    /** One half, used to find centres and middles. */
+    const val HALF = 0.5f
 }

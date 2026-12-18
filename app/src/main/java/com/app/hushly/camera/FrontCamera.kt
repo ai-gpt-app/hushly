@@ -1,5 +1,7 @@
 package com.app.hushly.camera
 
+import com.app.hushly.config.Config
+
 /**
  * What the app needs to know about the phone's front camera.
  *
@@ -17,4 +19,13 @@ internal data class FrontCamera(
     val sensorArea: ImageSize,
     val faceDetectMode: Int,
     val slowestFpsRange: IntRange?,
-)
+) {
+    /**
+     * True if the phone's face boxes can be trusted for the frames this camera delivers: face
+     * detection is on, and the image has the same shape as the sensor area, so the boxes map
+     * onto it by scaling alone. A camera that crops the image would break that.
+     */
+    val hasUsableHardwareDetection: Boolean
+        get() = FaceDetectMode.isEnabled(faceDetectMode) &&
+                AspectRatio.isSimilar(outputSize, sensorArea, Config.MAX_ASPECT_RATIO_DIFFERENCE)
+}

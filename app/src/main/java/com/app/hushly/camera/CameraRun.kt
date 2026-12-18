@@ -195,7 +195,9 @@ internal class CameraRun(
             isFrontFacing = true,
         )
         val faces = recentFaces.nearest(image.timestamp)
-        listener.onFrame(CameraFrame(gray, upright, found.sensorArea, faces))
+        listener.onFrame(
+            CameraFrame(gray, upright, found.sensorArea, found.hasUsableHardwareDetection, faces),
+        )
     }
 
     private fun fail(error: CameraError, cause: Throwable? = null) {
