@@ -79,8 +79,8 @@ class PlatformFaceDetectorTest {
 
     @Test
     fun `without a turn the image keeps its shape`() {
-        val result = assertDetected(detect(face(), rotation = 0))
+        val result = assertDetected(detect(face(distance = 26f), rotation = 0))
         assertEquals(320, result.image.width)
-        assertEquals(FaceLocation(95, 140, 50, 50), result.location)
+        assertEquals(FaceLocation(87, 134, 66, 65), result.location)
     }
 }

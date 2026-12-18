@@ -2,6 +2,7 @@ package com.app.hushly.detection
 
 import com.app.hushly.model.Point
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -58,5 +59,36 @@ class FoundFaceTest {
     @Test
     fun `rejects confidence that is not a number`() {
         assertThrows(IllegalArgumentException::class.java) { FoundFace(middle, 1f, Float.NaN) }
+    }
+
+    @Test
+    fun `rejects a midpoint that is not a number`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            FoundFace(Point(Float.NaN, 20f), 1f, 0.5f)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            FoundFace(Point(10f, Float.NaN), 1f, 0.5f)
+        }
+    }
+
+    @Test
+    fun `rejects an infinite midpoint`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            FoundFace(Point(Float.NEGATIVE_INFINITY, 20f), 1f, 0.5f)
+        }
+    }
+
+    @Test
+    fun `orNull returns the face for valid values`() {
+        assertEquals(FoundFace(middle, 30f, 0.8f), FoundFace.orNull(middle, 30f, 0.8f))
+    }
+
+    @Test
+    fun `orNull returns null instead of throwing for invalid values`() {
+        assertNull(FoundFace.orNull(middle, 0f, 0.5f))
+        assertNull(FoundFace.orNull(middle, Float.NaN, 0.5f))
+        assertNull(FoundFace.orNull(middle, 10f, 1.1f))
+        assertNull(FoundFace.orNull(middle, 10f, Float.NaN))
+        assertNull(FoundFace.orNull(Point(Float.NaN, 0f), 10f, 0.5f))
     }
 }

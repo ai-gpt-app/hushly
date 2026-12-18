@@ -219,4 +219,10 @@ object Config {
 
     /** One half, used to find centres and middles. */
     const val HALF = 0.5f
+
+    /** Most faces the platform detector searches for. Two are enough to know "more than one". */
+    const val PLATFORM_MAX_FACES = 2
+
+    /** The ARGB colour of opaque black. Gray pixels are built by adding their value to it. */
+    const val OPAQUE_BLACK_ARGB = 0xFF000000.toInt()
 }
