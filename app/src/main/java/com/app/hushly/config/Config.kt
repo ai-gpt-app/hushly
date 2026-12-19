@@ -178,11 +178,7 @@ object Config {
     /** Clockwise rotation of 90 degrees. */
     const val QUARTER_TURN_DEGREES = 90
 
-    /** Clockwise rotation of 180 degrees. */
-    const val HALF_TURN_DEGREES = 180
 
-    /** Clockwise rotation of 270 degrees. */
-    const val THREE_QUARTER_TURN_DEGREES = 270
 
     /** Largest gap, in nanoseconds, between an image and the face result paired with it. */
     const val FACE_RESULT_MAX_GAP_NANOS = 200_000_000L
@@ -225,4 +221,18 @@ object Config {
 
     /** The ARGB colour of opaque black. Gray pixels are built by adding their value to it. */
     const val OPAQUE_BLACK_ARGB = 0xFF000000.toInt()
+
+    /** One quarter of a full turn, in degrees. */
+
+    /** Half of a full turn, in degrees. */
+    const val HALF_TURN_DEGREES = 2 * QUARTER_TURN_DEGREES
+
+    /** Three quarters of a full turn, in degrees. */
+    const val THREE_QUARTER_TURN_DEGREES = 3 * QUARTER_TURN_DEGREES
+
+    /** A full turn, in degrees. */
+    const val FULL_TURN_DEGREES = 4 * QUARTER_TURN_DEGREES
+
+    /** Shortest time between two processed camera frames, in milliseconds (about 1 per second). */
+    const val FRAME_INTERVAL_MILLIS = 1_000L
 }

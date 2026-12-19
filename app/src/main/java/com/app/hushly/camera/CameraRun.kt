@@ -28,6 +28,7 @@ internal class CameraRun(
     private val locator: FrontCameraLocator,
     private val rotation: DisplayRotationProvider,
     clock: Clock,
+    frameIntervalMillis: Long,
     private val logger: Logger,
     private val listener: CameraListener,
     private val onEnded: (CameraRun) -> Unit,
@@ -35,7 +36,7 @@ internal class CameraRun(
     private val thread = HandlerThread(Config.CAMERA_THREAD_NAME).apply { start() }
     private val handler = Handler(thread.looper)
     private val resources = CameraResources(thread)
-    private val throttle = FrameThrottle(clock)
+    private val throttle = FrameThrottle(clock, frameIntervalMillis)
     private val recentFaces = RecentFaceResults()
 
     // Used on the camera thread only.
