@@ -34,14 +34,6 @@ class ConsecutiveMatchTrackerTest {
     }
 
     @Test
-    fun `a parent frame breaks the streak`() {
-        val tracker = ConsecutiveMatchTracker()
-        recordChildFrames(tracker, 4)
-        tracker.record(MatchResult.Parent)
-        assertFalse(tracker.record(MatchResult.Child))
-    }
-
-    @Test
     fun `losing the child after confirmation stops the confirmation`() {
         val tracker = ConsecutiveMatchTracker()
         recordChildFrames(tracker, 5)

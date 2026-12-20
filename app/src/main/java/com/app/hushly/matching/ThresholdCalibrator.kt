@@ -4,58 +4,39 @@ import com.app.hushly.config.Config
 import com.app.hushly.model.FeatureVector
 
 /**
- * Sets match thresholds from the enrolled samples by leave-one-out testing.
+ * Sets the child's distance limit from the enrolled samples by leave-one-out testing. The
+ * limit is the largest leave-one-out distance times [headroomRatio], so a new picture of the
+ * child, which varies a little from the samples, still matches.
  *
- * Each person's threshold is their largest leave-one-out distance times [headroomRatio].
- * The samples are accepted only if the other person's closest sample is at least
- * threshold times [marginRatio] away, for both people.
+ * @param headroomRatio how much room to add above the largest distance, at least 1
+ * @throws IllegalArgumentException if [headroomRatio] is below 1
  */
 internal class ThresholdCalibrator(
     private val finder: NearestDistanceFinder,
     private val headroomRatio: Float = Config.THRESHOLD_HEADROOM_RATIO,
-    private val marginRatio: Float = Config.MATCH_MARGIN_RATIO,
 ) {
-
-    /**
-     * Calibrates on [templates] and returns the thresholds with a report, or a rejection.
-     *
-     * @throws IllegalArgumentException if either person has fewer than
-     *     [Config.MIN_CALIBRATION_SAMPLES] samples
-     */
-    fun calibrate(templates: EnrolledTemplates): CalibrationResult {
-        require(hasEnoughSamples(templates)) { "Each person needs more samples" }
-        val report = buildReport(templates)
-        val childMax = report.maxChildGenuineDistance * headroomRatio
-        val parentMax = report.maxParentGenuineDistance * headroomRatio
-        val isWellSeparated = isSeparated(childMax, report.minChildImpostorDistance) &&
-                isSeparated(parentMax, report.minParentImpostorDistance)
-        return if (isWellSeparated) {
-            CalibrationResult.Accepted(MatchThresholds(childMax, parentMax, marginRatio), report)
-        } else {
-            CalibrationResult.Rejected(report)
-        }
+    init {
+        require(headroomRatio >= 1f) { "Headroom ratio must be at least 1" }
     }
 
-    private fun hasEnoughSamples(templates: EnrolledTemplates): Boolean =
-        templates.child.size >= Config.MIN_CALIBRATION_SAMPLES &&
-                templates.parent.size >= Config.MIN_CALIBRATION_SAMPLES
+    /**
+     * Returns the limit and the report for [templates].
+     *
+     * @throws IllegalArgumentException if there are fewer than [Config.MIN_CALIBRATION_SAMPLES]
+     *     samples
+     */
+    fun calibrate(templates: ChildTemplates): Calibration {
+        require(templates.samples.size >= Config.MIN_CALIBRATION_SAMPLES) {
+            "More samples are needed"
+        }
+        val distances = leaveOneOutDistances(templates.samples)
+        val report = LeaveOneOutReport(distances.max(), distances.average().toFloat())
+        return Calibration(ChildMatchThreshold(report.maxGenuineDistance * headroomRatio), report)
+    }
 
-    private fun buildReport(templates: EnrolledTemplates) = LeaveOneOutReport(
-        maxChildGenuineDistance = maxLeaveOneOut(templates.child),
-        minChildImpostorDistance = minDistanceToSet(templates.parent, templates.child),
-        maxParentGenuineDistance = maxLeaveOneOut(templates.parent),
-        minParentImpostorDistance = minDistanceToSet(templates.child, templates.parent),
-    )
-
-    private fun maxLeaveOneOut(samples: List<FeatureVector>): Float =
-        samples.indices.maxOf { index ->
+    private fun leaveOneOutDistances(samples: List<FeatureVector>): List<Float> =
+        samples.indices.map { index ->
             val others = samples.filterIndexed { other, _ -> other != index }
             finder.nearest(samples[index], others)
         }
-
-    private fun minDistanceToSet(probes: List<FeatureVector>, set: List<FeatureVector>): Float =
-        probes.minOf { finder.nearest(it, set) }
-
-    private fun isSeparated(threshold: Float, minImpostorDistance: Float): Boolean =
-        minImpostorDistance >= threshold * marginRatio
 }

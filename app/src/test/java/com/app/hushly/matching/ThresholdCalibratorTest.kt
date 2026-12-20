@@ -1,57 +1,61 @@
 package com.app.hushly.matching
 
+import com.app.hushly.config.Config
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ThresholdCalibratorTest {
 
     private val finder = NearestDistanceFinder(AbsoluteDifferenceMetric)
-    private val calibrator = ThresholdCalibrator(finder, headroomRatio = 2f, marginRatio = 2f)
+    private val calibrator = ThresholdCalibrator(finder, headroomRatio = 2f)
 
-    private fun templates(child: List<Float>, parent: List<Float>) =
-    EnrolledTemplates(child.map { vectorOf(it) }, parent.map { vectorOf(it) })
+    private fun templates(vararg values: Float) = ChildTemplates(values.map { vectorOf(it) })
 
     @Test
-    fun `well separated samples are accepted with hand-computed thresholds`() {
-        val result = calibrator.calibrate(templates(listOf(1f, 1.5f), listOf(5f, 5.5f)))
-        val accepted = result as CalibrationResult.Accepted
-        assertEquals(1f, accepted.thresholds.childMaxDistance, 0f)
-        assertEquals(1f, accepted.thresholds.parentMaxDistance, 0f)
-        assertEquals(2f, accepted.thresholds.marginRatio, 0f)
+    fun `the report and the limit match the hand-computed values`() {
+        val calibration = calibrator.calibrate(templates(1f, 1.5f, 3f))
+        assertEquals(1.5f, calibration.report.maxGenuineDistance, 0f)
+        assertEquals(0.8333333f, calibration.report.meanGenuineDistance, 1e-6f)
+        assertEquals(3f, calibration.threshold.maxDistance, 0f)
     }
 
     @Test
-    fun `report holds the hand-computed leave-one-out distances`() {
-        val result = calibrator.calibrate(templates(listOf(1f, 1.5f), listOf(5f, 5.5f)))
-        assertEquals(LeaveOneOutReport(0.5f, 3.5f, 0.5f, 3.5f), result.report)
+    fun `two samples are enough`() {
+        val calibration = calibrator.calibrate(templates(1f, 1.5f))
+        assertEquals(0.5f, calibration.report.maxGenuineDistance, 0f)
+        assertEquals(1f, calibration.threshold.maxDistance, 0f)
     }
 
     @Test
-    fun `samples exactly at the separation limit are accepted`() {
-        val result = calibrator.calibrate(templates(listOf(1f, 1.5f), listOf(3.5f, 4f)))
-        assertTrue(result is CalibrationResult.Accepted)
+    fun `identical samples give a limit of zero`() {
+        val calibration = calibrator.calibrate(templates(2f, 2f))
+        assertEquals(0f, calibration.threshold.maxDistance, 0f)
     }
 
     @Test
-    fun `samples too close together are rejected with a report`() {
-        val result = calibrator.calibrate(templates(listOf(1f, 1.5f), listOf(2f, 3f)))
-        assertTrue(result is CalibrationResult.Rejected)
-        assertEquals(LeaveOneOutReport(0.5f, 0.5f, 1f, 0.5f), result.report)
-    }
-
-    @Test
-    fun `rejects a person with a single sample`() {
+    fun `a single sample is rejected`() {
         assertThrows(IllegalArgumentException::class.java) {
-            calibrator.calibrate(templates(listOf(1f), listOf(5f, 5.5f)))
+            calibrator.calibrate(templates(1f))
         }
     }
 
     @Test
-    fun `default ratios come from Config`() {
-        val defaultCalibrator = ThresholdCalibrator(finder)
-        val result = defaultCalibrator.calibrate(templates(listOf(1f, 1.5f), listOf(5f, 5.5f)))
-        assertTrue(result is CalibrationResult.Accepted)
+    fun `the default headroom comes from Config`() {
+        val calibration = ThresholdCalibrator(finder).calibrate(templates(1f, 1.5f))
+        assertEquals(0.5f * Config.THRESHOLD_HEADROOM_RATIO, calibration.threshold.maxDistance, 1e-6f)
+    }
+
+    @Test
+    fun `a headroom below one is rejected`() {
+        assertThrows(IllegalArgumentException::class.java) { ThresholdCalibrator(finder, 0.9f) }
+    }
+
+    @Test
+    fun `the limit works with the matcher`() {
+        val enrolled = templates(1f, 1.5f, 3f)
+        val matcher = FaceMatcher(finder, calibrator.calibrate(enrolled).threshold)
+        assertEquals(MatchResult.Child, matcher.match(vectorOf(6f), enrolled))
+        assertEquals(MatchResult.Unknown, matcher.match(vectorOf(6.5f), enrolled))
     }
 }

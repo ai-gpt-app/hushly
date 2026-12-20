@@ -1,7 +1,7 @@
 package com.app.hushly.storage.templates
 
 import com.app.hushly.config.Config
-import com.app.hushly.matching.EnrolledTemplates
+import com.app.hushly.matching.ChildTemplates
 import com.app.hushly.model.FeatureVector
 import org.junit.Assert.assertEquals
 
@@ -15,10 +15,9 @@ internal fun assertSameVectors(expected: List<FeatureVector>, actual: List<Featu
     expected.indices.forEach { assertSameVector(expected[it], actual[it]) }
 }
 
-/** Fails unless both hold the same child and parent vectors. */
-internal fun assertSameTemplates(expected: EnrolledTemplates, actual: EnrolledTemplates) {
-    assertSameVectors(expected.child, actual.child)
-    assertSameVectors(expected.parent, actual.parent)
+/** Fails unless both hold the same sample vectors. */
+internal fun assertSameTemplates(expected: ChildTemplates, actual: ChildTemplates) {
+    assertSameVectors(expected.samples, actual.samples)
 }
 
 private fun assertSameVector(expected: FeatureVector, actual: FeatureVector) {

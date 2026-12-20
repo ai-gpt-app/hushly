@@ -148,20 +148,14 @@ class MonitorStateMachineTest {
     }
 
     @Test
-    fun `a parent frame goes back to watching with a fresh timer`() {
-        val machine = verifyingMachine()
-        clock.advanceMinutes(1)
-        assertEquals(MonitorState.Watching(360_000L), machine.see(MatchResult.Parent))
-    }
-
-    @Test
-    fun `a parent frame makes the next check start counting from zero`() {
+    fun `a timed out check forgets earlier child frames`() {
         val machine = verifyingMachine()
         machine.seeChildFrames(4)
-        machine.see(MatchResult.Parent)
+        clock.advanceMinutes(2)
+        machine.tick()
         clock.advanceMinutes(5)
         machine.tick()
-        assertEquals(MonitorState.Verifying(600_000L), machine.see(MatchResult.Child))
+        assertEquals(MonitorState.Verifying(720_000L), machine.see(MatchResult.Child))
     }
 
     @Test
@@ -195,7 +189,7 @@ class MonitorStateMachineTest {
             MonitorEvent.Tick,
             MonitorEvent.ScreenTurnedOff,
             MonitorEvent.ScreenTurnedOn,
-            MonitorEvent.FrameChecked(MatchResult.Parent),
+            MonitorEvent.FrameChecked(MatchResult.Unknown),
             MonitorEvent.ResumeRequested,
         )
         ignored.forEach { assertEquals(MonitorState.Triggered, machine.onEvent(it)) }

@@ -104,11 +104,7 @@ internal class MonitorStateMachine(
 
     private fun afterFrame(current: MonitorState.Verifying, result: MatchResult): MonitorState {
         val isChildConfirmed = tracker.record(result)
-        return when {
-            isChildConfirmed -> MonitorState.Triggered
-            result == MatchResult.Parent -> stopChecking(watchingFromNow())
-            else -> current
-        }
+        return if (isChildConfirmed) MonitorState.Triggered else current
     }
 
     private fun fromTriggered(event: MonitorEvent): MonitorState =

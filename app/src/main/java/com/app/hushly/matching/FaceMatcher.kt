@@ -3,28 +3,23 @@ package com.app.hushly.matching
 import com.app.hushly.model.FeatureVector
 
 /**
- * Decides who is in one camera frame. A person is matched only when their distance is within
- * their limit and the other person is clearly further away. If both or neither qualify,
- * the result is [MatchResult.Unknown].
+ * Decides whether a face is the enrolled child: its distance to the closest child sample must
+ * be within the limit. Everything else is [MatchResult.Unknown], so doubt does nothing.
  */
 internal class FaceMatcher(
     private val finder: NearestDistanceFinder,
-    private val thresholds: MatchThresholds,
+    private val threshold: ChildMatchThreshold,
 ) {
 
-    /** Compares [probe] with [templates] and returns who it is, or Unknown when unsure. */
-    fun match(probe: FeatureVector, templates: EnrolledTemplates): MatchResult {
-        val childDistance = finder.nearest(probe, templates.child)
-        val parentDistance = finder.nearest(probe, templates.parent)
-        val isChild = isClearMatch(childDistance, thresholds.childMaxDistance, parentDistance)
-        val isParent = isClearMatch(parentDistance, thresholds.parentMaxDistance, childDistance)
-        return when {
-            isChild && !isParent -> MatchResult.Child
-            isParent && !isChild -> MatchResult.Parent
-            else -> MatchResult.Unknown
+    /** Returns Child if [probe] is within the limit of [templates], otherwise Unknown. */
+    fun match(probe: FeatureVector, templates: ChildTemplates): MatchResult =
+        if (distanceTo(probe, templates) <= threshold.maxDistance) {
+            MatchResult.Child
+        } else {
+            MatchResult.Unknown
         }
-    }
 
-    private fun isClearMatch(own: Float, maxDistance: Float, other: Float): Boolean =
-        own <= maxDistance && other >= own * thresholds.marginRatio
+    /** Returns the distance from [probe] to the closest child sample. Smaller means more alike. */
+    fun distanceTo(probe: FeatureVector, templates: ChildTemplates): Float =
+        finder.nearest(probe, templates.samples)
 }

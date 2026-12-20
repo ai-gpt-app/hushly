@@ -1,14 +1,11 @@
 package com.app.hushly.matching
 
-/** Outcome of comparing one camera frame with the enrolled people. */
+/** Outcome of comparing one face with the enrolled child. */
 internal sealed interface MatchResult {
 
-    /** The face clearly belongs to the enrolled child. */
+    /** The face is within the child's distance limit. */
     data object Child : MatchResult
 
-    /** The face clearly belongs to the enrolled parent. */
-    data object Parent : MatchResult
-
-    /** Anything uncertain. The app does nothing for this result. */
+    /** Anything else. The app does nothing for this result. */
     data object Unknown : MatchResult
 }

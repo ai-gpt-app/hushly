@@ -52,9 +52,6 @@ object Config {
     /** Child frames in a row that must agree before the child is confirmed. */
     const val REQUIRED_CONSECUTIVE_FRAMES = 5
 
-    /** The other person's distance must be at least this many times the matched person's. */
-    const val MATCH_MARGIN_RATIO = 1.2f
-
     /** Calibrated threshold = worst leave-one-out distance times this, for natural variation. */
     const val THRESHOLD_HEADROOM_RATIO = 1.1f
 
@@ -96,9 +93,6 @@ object Config {
 
     /** First byte of every sealed blob, so the format can change later. */
     const val SEALED_FORMAT_VERSION: Byte = 1
-
-    /** First number of every serialised template set, for the same reason. */
-    const val TEMPLATE_FORMAT_VERSION = 1
 
     /** Most templates stored per person. Stops corrupt data from asking for huge lists. */
     const val MAX_STORED_TEMPLATES_PER_PERSON = 50
@@ -235,4 +229,10 @@ object Config {
 
     /** Shortest time between two processed camera frames, in milliseconds (about 1 per second). */
     const val FRAME_INTERVAL_MILLIS = 1_000L
+
+    /** Most templates stored for the child. Stops corrupt data from asking for huge lists. */
+    const val MAX_STORED_TEMPLATES = 50
+
+    /** First number of the serialised template set. Version 2 holds only the child's samples. */
+    const val TEMPLATE_FORMAT_VERSION = 2
 }

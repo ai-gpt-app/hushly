@@ -4,6 +4,7 @@ import com.app.hushly.clock.Clock
 import com.app.hushly.config.Config
 import com.app.hushly.model.GrayImage
 import java.nio.ByteBuffer
+import com.app.hushly.model.isQuarterTurn
 
 /** Picks the available camera size nearest to the requested size. */
 internal object ResolutionChooser {
@@ -52,15 +53,28 @@ internal object YPlaneConverter {
     }
 }
 
-/** Calculates the clockwise rotation needed to make a frame upright. */
+/** Works out how far a camera image must be turned to make faces stand upright. */
 internal object UprightRotation {
 
-    /** Returns the upright clockwise rotation for the camera sensor and display. */
-    fun degrees(sensorOrientationDegrees: Int, displayRotationDegrees: Int, isFrontFacing: Boolean): Int {
-        val relative = (sensorOrientationDegrees - displayRotationDegrees + 360) % 360
-        val rotation = if (isFrontFacing) (360 - relative) % 360 else relative
-        return listOf(0, 90, 180, 270).minBy { kotlin.math.abs(it - rotation) }
-            .let { nearest -> if (kotlin.math.abs(nearest - rotation) <= 45) nearest else rotation }
+    /**
+     * Returns the clockwise turn, 0, 90, 180 or 270 degrees, that makes a face upright.
+     * For a front camera the sensor and display angles add up, and for a back camera the
+     * display angle is subtracted.
+     *
+     * @param sensorOrientation how the sensor is mounted, as the camera reports it
+     * @param displayRotation how far the screen is turned from its natural position
+     * @throws IllegalArgumentException if an angle is not 0, 90, 180 or 270
+     */
+    fun degrees(sensorOrientation: Int, displayRotation: Int, isFrontFacing: Boolean): Int {
+        require(sensorOrientation.isQuarterTurn() && displayRotation.isQuarterTurn()) {
+            "Angles must be 0, 90, 180 or 270"
+        }
+        val total = if (isFrontFacing) {
+            sensorOrientation + displayRotation
+        } else {
+            sensorOrientation - displayRotation
+        }
+        return total.mod(Config.FULL_TURN_DEGREES)
     }
 }
 

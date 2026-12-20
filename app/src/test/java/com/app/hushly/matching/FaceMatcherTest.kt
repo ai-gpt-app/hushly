@@ -6,60 +6,47 @@ import org.junit.Test
 class FaceMatcherTest {
 
     private val finder = NearestDistanceFinder(AbsoluteDifferenceMetric)
-    private val matcher = FaceMatcher(finder, MatchThresholds(1f, 1f, 2f))
+    private val matcher = FaceMatcher(finder, ChildMatchThreshold(1f))
 
-    private fun templates(child: Float, parent: Float) =
-    EnrolledTemplates(listOf(vectorOf(child)), listOf(vectorOf(parent)))
+    private fun templates(vararg values: Float) = ChildTemplates(values.map { vectorOf(it) })
 
-    private fun resultFor(probe: Float, templates: EnrolledTemplates) =
-            matcher.match(vectorOf(probe), templates)
+    private fun resultFor(probe: Float, templates: ChildTemplates) =
+        matcher.match(vectorOf(probe), templates)
 
     @Test
-    fun `face close to the child and far from the parent is the child`() {
-        assertEquals(MatchResult.Child, resultFor(0.5f, templates(0f, 10f)))
+    fun `a face close to the child is the child`() {
+        assertEquals(MatchResult.Child, resultFor(0.5f, templates(0f)))
     }
 
     @Test
-    fun `face close to the parent and far from the child is the parent`() {
-        assertEquals(MatchResult.Parent, resultFor(9.5f, templates(0f, 10f)))
+    fun `a face exactly at the limit still matches`() {
+        assertEquals(MatchResult.Child, resultFor(1f, templates(0f)))
     }
 
     @Test
-    fun `face far from both is unknown`() {
-        assertEquals(MatchResult.Unknown, resultFor(5f, templates(0f, 10f)))
+    fun `a face just beyond the limit is unknown`() {
+        assertEquals(MatchResult.Unknown, resultFor(1.5f, templates(0f)))
     }
 
     @Test
-    fun `distance exactly at the child threshold still matches`() {
-        assertEquals(MatchResult.Child, resultFor(1f, templates(0f, 10f)))
+    fun `a face far from the child is unknown`() {
+        assertEquals(MatchResult.Unknown, resultFor(50f, templates(0f)))
     }
 
     @Test
-    fun `distance just above the child threshold is unknown`() {
-        assertEquals(MatchResult.Unknown, resultFor(1.25f, templates(0f, 10f)))
+    fun `the closest of several samples counts`() {
+        assertEquals(MatchResult.Child, resultFor(99.5f, templates(0f, 100f)))
     }
 
     @Test
-    fun `other person exactly at the margin still allows a match`() {
-        assertEquals(MatchResult.Child, resultFor(1f, templates(0f, 3f)))
+    fun `a limit of zero matches only an identical face`() {
+        val strict = FaceMatcher(finder, ChildMatchThreshold(0f))
+        assertEquals(MatchResult.Child, strict.match(vectorOf(2f), templates(2f)))
+        assertEquals(MatchResult.Unknown, strict.match(vectorOf(2.1f), templates(2f)))
     }
 
     @Test
-    fun `other person inside the margin makes it unknown`() {
-        assertEquals(MatchResult.Unknown, resultFor(1f, templates(0f, 2.5f)))
-    }
-
-    @Test
-    fun `identical child and parent templates are unknown`() {
-        assertEquals(MatchResult.Unknown, resultFor(0f, templates(0f, 0f)))
-    }
-
-    @Test
-    fun `uses the closest of several child templates`() {
-        val enrolled = EnrolledTemplates(
-                listOf(vectorOf(0f), vectorOf(100f)),
-                listOf(vectorOf(200f)),
-                )
-        assertEquals(MatchResult.Child, resultFor(99.5f, enrolled))
+    fun `the distance is the one to the closest sample`() {
+        assertEquals(4f, matcher.distanceTo(vectorOf(4f), templates(0f, 10f)), 0f)
     }
 }

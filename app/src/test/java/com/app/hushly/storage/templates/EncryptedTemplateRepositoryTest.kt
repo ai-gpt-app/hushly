@@ -2,7 +2,7 @@ package com.app.hushly.storage.templates
 
 import com.app.hushly.config.Config
 import com.app.hushly.logger.RecordingLogger
-import com.app.hushly.matching.EnrolledTemplates
+import com.app.hushly.matching.ChildTemplates
 import com.app.hushly.model.FeatureVector
 import com.app.hushly.storage.blob.FakeBlobStorage
 import com.app.hushly.storage.crypto.AesGcmBlobCipher
@@ -21,10 +21,7 @@ class EncryptedTemplateRepositoryTest {
     private val logger = RecordingLogger()
     private val cipher = AesGcmBlobCipher(FakeSecretKeyProvider(testKey(1)), RecordingLogger())
     private val repository = EncryptedTemplateRepository(blobs, cipher, logger)
-    private val templates = EnrolledTemplates(
-        listOf(fullVector(1f), fullVector(2f)),
-        listOf(fullVector(3f)),
-    )
+    private val templates = ChildTemplates(listOf(fullVector(1f), fullVector(2f), fullVector(3f)))
 
     private fun repositoryWithKey(fill: Int) = EncryptedTemplateRepository(
         blobs,
@@ -47,15 +44,15 @@ class EncryptedTemplateRepositoryTest {
     fun `the stored file is encrypted and has the expected size`() {
         repository.save(templates)
         val stored = blobs.files.getValue(Config.TEMPLATES_FILE_NAME)
-        assertEquals(1 + 12 + 45_336 + 16, stored.size)
+        assertEquals(1 + 12 + 45_332 + 16, stored.size)
         assertTrue(!stored.contentEquals(TemplateSerializer.serialize(templates)))
     }
 
     @Test
     fun `saving again replaces the earlier templates`() {
         repository.save(templates)
-        repository.save(EnrolledTemplates(listOf(fullVector(5f)), listOf(fullVector(6f))))
-        assertEquals(1, repository.load().successValue().child.size)
+        repository.save(ChildTemplates(listOf(fullVector(5f))))
+        assertEquals(1, repository.load().successValue().samples.size)
     }
 
     @Test
@@ -112,10 +109,7 @@ class EncryptedTemplateRepositoryTest {
 
     @Test
     fun `saving a vector of the wrong size is rejected`() {
-        val wrongSize = EnrolledTemplates(
-            listOf(FeatureVector(floatArrayOf(1f))),
-            listOf(fullVector(1f)),
-        )
+        val wrongSize = ChildTemplates(listOf(FeatureVector(floatArrayOf(1f))))
         assertThrows(IllegalArgumentException::class.java) { repository.save(wrongSize) }
     }
 }
