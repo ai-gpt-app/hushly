@@ -6,7 +6,6 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.view.View
 import com.app.hushly.config.Config
-import com.app.hushly.detection.Box
 import com.app.hushly.model.FaceLocation
 import com.app.hushly.model.Point
 
@@ -17,7 +16,6 @@ internal class DetectionOverlayView(context: Context) : View(context) {
     private var snapshot: CheckSnapshot? = null
     private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val facePaint = strokePaint(Color.GREEN)
-    private val candidatePaint = strokePaint(Color.YELLOW)
     private val eyePaint = Paint().apply {
         color = Color.RED
         style = Paint.Style.FILL
@@ -53,13 +51,7 @@ internal class DetectionOverlayView(context: Context) : View(context) {
 
     private fun drawSnapshot(canvas: Canvas, current: CheckSnapshot, pixel: Float) {
         canvas.drawBitmap(current.bitmap, 0f, 0f, bitmapPaint)
-        drawBoxes(canvas, current.candidates, pixel)
-        current.location?.let { drawLocation(canvas, it, pixel) }
-    }
-
-    private fun drawBoxes(canvas: Canvas, boxes: List<Box>, pixel: Float) {
-        candidatePaint.strokeWidth = STROKE_WIDTH * pixel
-        boxes.forEach { canvas.drawRect(it.left, it.top, it.right, it.bottom, candidatePaint) }
+        current.locations.forEach { drawLocation(canvas, it, pixel) }
     }
 
     private fun drawLocation(canvas: Canvas, location: FaceLocation, pixel: Float) {

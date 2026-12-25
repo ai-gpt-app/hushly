@@ -1,16 +1,14 @@
 package com.app.hushly.ui.check
 
 import android.graphics.Bitmap
-import com.app.hushly.detection.Box
 import com.app.hushly.model.FaceLocation
 
-/** TEMPORARY. Everything the check screen shows for one frame, built off the main thread. */
+/** TEMPORARY. One frame as the check screen shows it. */
 internal class CheckSnapshot(
     val bitmap: Bitmap,
-    val location: FaceLocation?,
-    candidates: List<Box>,
+    locations: List<FaceLocation>,
     lines: List<String>,
 ) {
-    val candidates: List<Box> = candidates.toList()
+    val locations: List<FaceLocation> = locations.toList()
     val lines: List<String> = lines.toList()
 }

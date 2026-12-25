@@ -25,7 +25,7 @@ class HardwareFaceDetectorTest {
     @Test
     fun `one good face gives its location and the frame image`() {
         val result = assertDetected(detect(goodFace))
-        assertEquals(FaceLocation(80, 40, 80, 80), result.location)
+        assertEquals(FaceLocation(80, 40, 80, 80), result.locations.single())
         assertEquals(320, result.image.width)
         assertEquals(240, result.image.height)
     }
@@ -33,7 +33,7 @@ class HardwareFaceDetectorTest {
     @Test
     fun `a quarter turn moves the box and turns the image`() {
         val result = assertDetected(detect(goodFace, rotation = 90))
-        assertEquals(FaceLocation(120, 80, 80, 80), result.location)
+        assertEquals(FaceLocation(120, 80, 80, 80), result.locations.single())
         assertEquals(240, result.image.width)
         assertEquals(320, result.image.height)
     }
@@ -41,13 +41,13 @@ class HardwareFaceDetectorTest {
     @Test
     fun `a half turn moves the box`() {
         val result = assertDetected(detect(goodFace, rotation = 180))
-        assertEquals(FaceLocation(160, 120, 80, 80), result.location)
+        assertEquals(FaceLocation(160, 120, 80, 80), result.locations.single())
     }
 
     @Test
     fun `three quarter turns move the box and turn the image`() {
         val result = assertDetected(detect(goodFace, rotation = 270))
-        assertEquals(FaceLocation(40, 160, 80, 80), result.location)
+        assertEquals(FaceLocation(40, 160, 80, 80), result.locations.single())
         assertEquals(240, result.image.width)
     }
 
@@ -63,7 +63,7 @@ class HardwareFaceDetectorTest {
         assertEquals(DetectionResult.Unusable, detect(hardwareFace(160, 80, 320, 240, score = 49)))
         assertEquals(
             FaceLocation(80, 40, 80, 80),
-            assertDetected(detect(hardwareFace(160, 80, 320, 240, score = 50))).location,
+            assertDetected(detect(hardwareFace(160, 80, 320, 240, score = 50))).locations.single(),
         )
     }
 
@@ -71,13 +71,30 @@ class HardwareFaceDetectorTest {
     fun `a weak face next to a strong one is ignored`() {
         val weak = hardwareFace(0, 0, 120, 120, score = 10)
         val result = assertDetected(detect(goodFace, weak))
-        assertEquals(FaceLocation(80, 40, 80, 80), result.location)
+        assertEquals(FaceLocation(80, 40, 80, 80), result.locations.single())
     }
 
     @Test
-    fun `two strong faces give MultipleFaces`() {
-        val other = hardwareFace(0, 0, 160, 160)
-        assertEquals(DetectionResult.MultipleFaces, detect(goodFace, other))
+    fun `two strong faces are both returned, largest first`() {
+        val larger = hardwareFace(0, 0, 240, 240)
+        val result = assertDetected(detect(goodFace, larger))
+        val expected = listOf(FaceLocation(0, 0, 120, 120), FaceLocation(80, 40, 80, 80))
+        assertEquals(expected, result.locations)
+    }
+
+    @Test
+    fun `an unusable face does not hide a usable one`() {
+        val tiny = hardwareFace(160, 80, 180, 100)
+        val result = assertDetected(detect(tiny, goodFace))
+        assertEquals(listOf(FaceLocation(80, 40, 80, 80)), result.locations)
+    }
+
+    @Test
+    fun `only the four largest faces are kept`() {
+        val sides = listOf(130, 140, 150, 160, 170)
+        val faces = sides.map { hardwareFace(0, 0, it, it) }
+        val result = assertDetected(detect(*faces.toTypedArray()))
+        assertEquals(listOf(85, 80, 75, 70), result.locations.map { it.width })
     }
 
     @Test
@@ -88,7 +105,7 @@ class HardwareFaceDetectorTest {
     @Test
     fun `a face exactly a fifth of the image wide is accepted`() {
         val result = assertDetected(detect(hardwareFace(160, 80, 288, 208)))
-        assertEquals(FaceLocation(80, 40, 64, 64), result.location)
+        assertEquals(FaceLocation(80, 40, 64, 64), result.locations.single())
     }
 
     @Test
@@ -99,32 +116,32 @@ class HardwareFaceDetectorTest {
     @Test
     fun `a face filling the whole frame is accepted`() {
         val result = assertDetected(detect(hardwareFace(0, 0, 640, 480)))
-        assertEquals(FaceLocation(0, 0, 320, 240), result.location)
+        assertEquals(FaceLocation(0, 0, 320, 240), result.locations.single())
     }
 
     @Test
     fun `valid eyes are scaled and passed on`() {
         val face = hardwareFace(160, 80, 320, 240, leftEye = Point(200f, 120f), rightEye = Point(280f, 120f))
         val expected = EyePair(Point(100f, 60f), Point(140f, 60f))
-        assertEquals(expected, assertDetected(detect(face)).location.eyes)
+        assertEquals(expected, assertDetected(detect(face)).locations.single().eyes)
     }
 
     @Test
     fun `eyes the phone lists the other way round are put in order`() {
         val face = hardwareFace(160, 80, 320, 240, leftEye = Point(280f, 120f), rightEye = Point(200f, 120f))
         val expected = EyePair(Point(100f, 60f), Point(140f, 60f))
-        assertEquals(expected, assertDetected(detect(face)).location.eyes)
+        assertEquals(expected, assertDetected(detect(face)).locations.single().eyes)
     }
 
     @Test
     fun `eyes are turned with the image`() {
         val face = hardwareFace(160, 80, 320, 240, leftEye = Point(200f, 120f), rightEye = Point(280f, 120f))
         val result = assertDetected(detect(face, rotation = 90))
-        assertEquals(EyePair(Point(180f, 100f), Point(180f, 140f)), result.location.eyes)
+        assertEquals(EyePair(Point(180f, 100f), Point(180f, 140f)), result.locations.single().eyes)
     }
 
     @Test
     fun `a face without eyes has none in the location`() {
-        assertNull(assertDetected(detect(goodFace)).location.eyes)
+        assertNull(assertDetected(detect(goodFace)).locations.single().eyes)
     }
 }

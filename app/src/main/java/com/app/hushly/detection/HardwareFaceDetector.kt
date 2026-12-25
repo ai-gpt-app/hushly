@@ -3,6 +3,7 @@ package com.app.hushly.detection
 import com.app.hushly.camera.CameraFrame
 import com.app.hushly.camera.HardwareFace
 import com.app.hushly.config.Config
+import com.app.hushly.model.FaceLocation
 import com.app.hushly.preprocessing.GrayImageRotator
 
 /**
@@ -12,20 +13,19 @@ import com.app.hushly.preprocessing.GrayImageRotator
  */
 internal class HardwareFaceDetector : FaceDetector {
 
-    override fun detect(frame: CameraFrame): DetectionResult = detectSingleFace(
-        frame.hardwareFaces,
-        { it.score >= Config.MIN_HARDWARE_FACE_SCORE },
-        { detectOne(frame, it) },
+    override fun detect(frame: CameraFrame): DetectionResult = detectUsableFaces(
+        faces = frame.hardwareFaces,
+        isStrong = { it.score >= Config.MIN_HARDWARE_FACE_SCORE },
+        toLocation = { locate(frame, it) },
+        uprightImage = { GrayImageRotator.rotate(frame.image, frame.uprightRotationDegrees) },
     )
 
-    private fun detectOne(frame: CameraFrame, face: HardwareFace): DetectionResult {
+    private fun locate(frame: CameraFrame, face: HardwareFace): FaceLocation? {
         val source = frame.image.toImageSize()
         val degrees = frame.uprightRotationDegrees
         val mapped = SensorToImageMapper.map(face, frame.sensorSize, source)
         val upright = RotationMapper.rotateFace(mapped, source, degrees)
         val size = RotationMapper.rotatedSize(source, degrees)
-        val location = FaceLocationBuilder.build(upright.box, upright.leftEye, upright.rightEye, size)
-            ?: return DetectionResult.Unusable
-        return DetectionResult.Detected(GrayImageRotator.rotate(frame.image, degrees), location)
+        return FaceLocationBuilder.build(upright.box, upright.leftEye, upright.rightEye, size)
     }
 }

@@ -39,7 +39,7 @@ class AndroidFaceFinderTest {
 
     @Test
     fun noiseNeverGivesMoreFacesThanAskedFor() {
-        assertTrue(finder.find(noisy(240, 320)).size <= 2)
+        assertTrue(finder.find(noisy(240, 320)).size <= 4)
     }
 
     @Test

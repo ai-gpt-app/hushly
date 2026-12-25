@@ -210,8 +210,11 @@ object Config {
     /** One half, used to find centres and middles. */
     const val HALF = 0.5f
 
-    /** Most faces the platform detector searches for. Two are enough to know "more than one". */
-    const val PLATFORM_MAX_FACES = 2
+    /** Most faces handled in one frame. The largest are kept. */
+    const val MAX_DETECTED_FACES = 4
+
+    /** Most faces the platform detector searches for. */
+    const val PLATFORM_MAX_FACES = MAX_DETECTED_FACES
 
     /** The ARGB colour of opaque black. Gray pixels are built by adding their value to it. */
     const val OPAQUE_BLACK_ARGB = 0xFF000000.toInt()
@@ -235,4 +238,22 @@ object Config {
 
     /** First number of the serialised template set. Version 2 holds only the child's samples. */
     const val TEMPLATE_FORMAT_VERSION = 2
+
+    /** Faces whose mean brightness (0 to 255) is below this are too dark. A guess to tune. */
+    const val MIN_FACE_BRIGHTNESS = 50f
+
+    /** Faces whose mean brightness (0 to 255) is above this are too bright. A guess to tune. */
+    const val MAX_FACE_BRIGHTNESS = 210f
+
+    /** Lowest standard deviation of face pixels (gray levels). Below it the face is too flat. */
+    const val MIN_FACE_CONTRAST = 25f
+
+    /** Face samples collected for one enrollment. */
+    const val ENROLLMENT_SAMPLE_COUNT = 15
+
+    /** Most frames examined in one enrollment before giving up. */
+    const val ENROLLMENT_MAX_ATTEMPTS = 60
+
+    /** Shortest time between two enrollment attempts, in milliseconds. */
+    const val ENROLLMENT_ATTEMPT_INTERVAL_MILLIS = 1_000L
 }

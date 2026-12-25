@@ -1,6 +1,7 @@
 package com.app.hushly.preprocessing
 
 import com.app.hushly.model.FaceLocation
+import com.app.hushly.model.GrayImage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -13,6 +14,9 @@ class PreprocessingPipelineTest {
 
     private fun pipelineOf(vararg steps: PhotometricStep) =
         PreprocessingPipeline(FaceGeometryNormalizer(), steps.toList())
+
+    private fun PreprocessingPipeline.prepare(frame: GrayImage, location: FaceLocation) =
+        prepareWithStats(frame, location).face
 
     @Test
     fun `with no steps the result is the normalised face`() {
@@ -63,6 +67,14 @@ class PreprocessingPipelineTest {
         val values = pipeline.prepare(gradient, FaceLocation(0, 0, 128, 128)).pixelValues()
         assertEquals(0, values.min())
         assertEquals(255, values.max())
+    }
+
+    @Test
+    fun `the light is measured before the steps`() {
+        val whiten = PhotometricStep { face -> face.mapPixels { 255 } }
+        val prepared = pipelineOf(whiten).prepareWithStats(frame, location)
+        assertEquals(77f, prepared.stats.mean, 0f)
+        assertEquals(255, prepared.face.pixelAt(0, 0))
     }
 
     @Test

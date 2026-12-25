@@ -14,10 +14,14 @@ internal class PreprocessingPipeline(
     private val steps: List<PhotometricStep> = steps.toList()
 
     /**
-     * Returns the prepared face.
+     * Crops and levels the face at [location], measures its light, then applies the steps.
+     * The light is measured first because the steps would hide a dark face.
      *
-     * @throws IllegalArgumentException if the face region lies outside [frame]
+     * @throws IllegalArgumentException if the face region leaves [frame]
      */
-    fun prepare(frame: GrayImage, location: FaceLocation): GrayImage =
-        steps.fold(geometry.normalize(frame, location)) { face, step -> step.apply(face) }
+    fun prepareWithStats(frame: GrayImage, location: FaceLocation): PreparedFace {
+        val cropped = geometry.normalize(frame, location)
+        val face = steps.fold(cropped) { image, step -> step.apply(image) }
+        return PreparedFace(face, BrightnessMeter.measure(cropped))
+    }
 }

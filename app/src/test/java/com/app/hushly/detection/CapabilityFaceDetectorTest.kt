@@ -15,7 +15,7 @@ class CapabilityFaceDetectorTest {
         },
         FaceDetector {
             platformCalls++
-            DetectionResult.MultipleFaces
+            DetectionResult.Unusable
         },
     )
 
@@ -30,7 +30,7 @@ class CapabilityFaceDetectorTest {
     @Test
     fun `a frame without usable hardware detection goes to the platform detector`() {
         val result = detector.detect(cameraFrame(hasHardware = false))
-        assertEquals(DetectionResult.MultipleFaces, result)
+        assertEquals(DetectionResult.Unusable, result)
         assertEquals(0, hardwareCalls)
         assertEquals(1, platformCalls)
     }

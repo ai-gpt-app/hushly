@@ -37,14 +37,14 @@ class PlatformFaceDetectorTest {
     @Test
     fun `one face gives the estimated box and the upright image`() {
         val result = assertDetected(detect(face()))
-        assertEquals(FaceLocation(95, 140, 50, 50), result.location)
+        assertEquals(FaceLocation(95, 140, 50, 50), result.locations.single())
         assertEquals(240, result.image.width)
         assertEquals(320, result.image.height)
     }
 
     @Test
     fun `no eyes are passed on`() {
-        assertNull(assertDetected(detect(face())).location.eyes)
+        assertNull(assertDetected(detect(face())).locations.single().eyes)
     }
 
     @Test
@@ -52,19 +52,23 @@ class PlatformFaceDetectorTest {
         assertEquals(DetectionResult.Unusable, detect(face(confidence = 0.39f)))
         assertEquals(
             FaceLocation(95, 140, 50, 50),
-            assertDetected(detect(face(confidence = 0.4f))).location,
+            assertDetected(detect(face(confidence = 0.4f))).locations.single(),
         )
     }
 
     @Test
     fun `a weak face next to a strong one is ignored`() {
         val weak = face(x = 50f, y = 60f, confidence = 0.1f)
-        assertEquals(FaceLocation(95, 140, 50, 50), assertDetected(detect(face(), weak)).location)
+        val result = assertDetected(detect(face(), weak))
+        assertEquals(FaceLocation(95, 140, 50, 50), result.locations.single())
     }
 
     @Test
-    fun `two strong faces give MultipleFaces`() {
-        assertEquals(DetectionResult.MultipleFaces, detect(face(), face(x = 50f, y = 60f)))
+    fun `two strong faces are both returned, largest first`() {
+        val smaller = face(x = 60f, y = 80f, distance = 20f)
+        val larger = face(distance = 30f)
+        val result = assertDetected(detect(smaller, larger))
+        assertEquals(listOf(76, 50), result.locations.map { it.width })
     }
 
     @Test
@@ -81,6 +85,6 @@ class PlatformFaceDetectorTest {
     fun `without a turn the image keeps its shape`() {
         val result = assertDetected(detect(face(distance = 26f), rotation = 0))
         assertEquals(320, result.image.width)
-        assertEquals(FaceLocation(87, 134, 66, 65), result.location)
+        assertEquals(FaceLocation(87, 134, 66, 65), result.locations.single())
     }
 }
