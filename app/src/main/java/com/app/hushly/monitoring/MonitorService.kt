@@ -19,7 +19,7 @@ import com.app.hushly.policy.MonitorState
 internal class MonitorService : Service() {
 
     private val container by lazy { (application as HushlyApplication).container }
-    private val notification by lazy { MonitorNotification(this) }
+    private val notification by lazy { MonitorNotification(this) { container.overlayHost != null } }
     private var controller: MonitorController? = null
     private var receiver: ScreenStateReceiver? = null
 

@@ -33,6 +33,7 @@ class BrokenScreenEscapeTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val view = BrokenScreenView(
             context,
+            BrokenLook(BrokenStyle.Shattered, 0, 1),
             { corner, at -> if (gesture.onTap(corner, at)) isDismissed = true },
             {},
         )

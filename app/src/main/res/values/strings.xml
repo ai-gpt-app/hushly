@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Hushly</string>
+    <string name="accessibility_description">Lets Hushly cover the whole screen when time is up. It does not read what is on the screen.</string>
 </resources>

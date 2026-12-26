@@ -274,4 +274,22 @@ object Config {
 
     /** Number filled into the dialer by the emergency button. */
     const val EMERGENCY_NUMBER = "112"
+
+    /** Variations of each broken screen style. */
+    const val VARIANTS_PER_STYLE = 4
+
+    /** Time the damage takes to spread, in milliseconds. */
+    const val BREAK_GROWTH_MILLIS = 800L
+
+    /** When the opening flashes start. Fewer than three a second, to be safe to watch. */
+    val FLASH_STARTS_MILLIS = listOf(0L, 600L, 1_200L)
+
+    /** Length of one flash, in milliseconds. */
+    const val FLASH_MILLIS = 90L
+
+    /** Time between changes of the glitch style, in milliseconds. */
+    const val GLITCH_INTERVAL_MILLIS = 1_500L
+
+    /** Length of the vibration when the screen breaks, in milliseconds. */
+    const val VIBRATION_MILLIS = 350L
 }

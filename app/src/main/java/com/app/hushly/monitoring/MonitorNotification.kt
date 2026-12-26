@@ -6,12 +6,14 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
-import android.provider.Settings
 import com.app.hushly.config.Config
 import com.app.hushly.policy.MonitorState
 
 /** Builds the notification of the monitoring service, with its Pause or Resume action. */
-internal class MonitorNotification(private val service: Service) {
+internal class MonitorNotification(
+    private val service: Service,
+    private val canCover: () -> Boolean,
+) {
 
     private val manager = service.getSystemService(NotificationManager::class.java)
 
@@ -30,7 +32,7 @@ internal class MonitorNotification(private val service: Service) {
      * on and offers no action, so that one tap cannot clear the screen.
      */
     fun build(state: MonitorState, report: CheckReport): Notification {
-        val isCovered = state == MonitorState.Triggered && Settings.canDrawOverlays(service)
+        val isCovered = state == MonitorState.Triggered && canCover()
         val text = if (isCovered) COVERED_TEXT else MonitorStatusText.of(state, report)
         val builder = Notification.Builder(service, Config.NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_camera)

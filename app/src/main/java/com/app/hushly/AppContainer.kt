@@ -1,5 +1,6 @@
 package com.app.hushly
 
+import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.hardware.camera2.CameraManager
@@ -28,7 +29,8 @@ import com.app.hushly.monitoring.HandlerScheduler
 import com.app.hushly.monitoring.MonitorController
 import com.app.hushly.monitoring.MonitorStatusListener
 import com.app.hushly.overlay.BrokenScreenOverlay
-import com.app.hushly.overlay.EmergencyDialer
+import com.app.hushly.overlay.BrokenScreenEffects
+import com.app.hushly.overlay.LookPicker
 import com.app.hushly.policy.MonitorEvent
 import com.app.hushly.policy.MonitorStateMachine
 import com.app.hushly.preprocessing.FaceGeometryNormalizer
@@ -52,6 +54,11 @@ internal class AppContainer(private val context: Context) {
 
     /** Whether monitoring was started and has not ended. Used on the main thread only. */
     var isMonitoring = false
+
+    /** The connected accessibility service, or null. Used on the main thread only. */
+    var overlayHost: AccessibilityService? = null
+
+    private val looks = LookPicker()
 
     val logger: Logger = AndroidLogger(
         context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0,
@@ -86,8 +93,9 @@ internal class AppContainer(private val context: Context) {
     }
 
     private fun brokenScreen(onDismiss: () -> Unit) = BrokenScreenOverlay(
-        context,
-        EmergencyDialer(context, logger),
+        { overlayHost },
+        BrokenScreenEffects(context),
+        looks,
         Handler(Looper.getMainLooper()),
         logger,
         onDismiss,
