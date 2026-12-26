@@ -262,4 +262,16 @@ object Config {
 
     /** Id of the notification of the monitoring service. Must not be zero. */
     const val NOTIFICATION_ID = 1
+
+    /** Share of the screen's width and height that counts as a corner for the gesture. */
+    const val GESTURE_CORNER_RATIO = 0.25f
+
+    /** Time allowed for the whole dismiss gesture, in milliseconds. */
+    const val GESTURE_WINDOW_MILLIS = 5_000L
+
+    /** Time the broken screen stays away for an emergency call, in milliseconds. */
+    const val EMERGENCY_RETURN_MILLIS = 60_000L
+
+    /** Number filled into the dialer by the emergency button. */
+    const val EMERGENCY_NUMBER = "112"
 }

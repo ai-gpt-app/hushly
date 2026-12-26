@@ -27,7 +27,9 @@ import com.app.hushly.monitoring.ChildFrameJudge
 import com.app.hushly.monitoring.HandlerScheduler
 import com.app.hushly.monitoring.MonitorController
 import com.app.hushly.monitoring.MonitorStatusListener
-import com.app.hushly.overlay.NoOpOverlayController
+import com.app.hushly.overlay.BrokenScreenOverlay
+import com.app.hushly.overlay.EmergencyDialer
+import com.app.hushly.policy.MonitorEvent
 import com.app.hushly.policy.MonitorStateMachine
 import com.app.hushly.preprocessing.FaceGeometryNormalizer
 import com.app.hushly.preprocessing.GammaCorrector
@@ -69,17 +71,27 @@ internal class AppContainer(private val context: Context) {
         listener: MonitorStatusListener,
     ): MonitorController {
         val handler = Handler(Looper.getMainLooper())
+        var controller: MonitorController? = null
+        val overlay = brokenScreen { controller?.onEvent(MonitorEvent.ParentDismissedOverlay) }
         return MonitorController(
             stateMachine(isScreenOn),
             frameSource(),
             frameJudge(),
             HandlerScheduler(Handler(Looper.getMainLooper())),
-            NoOpOverlayController,
+            overlay,
             AndroidClock,
             { handler.post(it) },
             listener,
-        )
+        ).also { controller = it }
     }
+
+    private fun brokenScreen(onDismiss: () -> Unit) = BrokenScreenOverlay(
+        context,
+        EmergencyDialer(context, logger),
+        Handler(Looper.getMainLooper()),
+        logger,
+        onDismiss,
+    )
 
     private fun stateMachine(isScreenOn: Boolean) = MonitorStateMachine(
         AndroidClock,

@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
+import android.provider.Settings
 import com.app.hushly.config.Config
 import com.app.hushly.policy.MonitorState
 
@@ -24,16 +25,23 @@ internal class MonitorNotification(private val service: Service) {
         )
     }
 
-    fun build(state: MonitorState, report: CheckReport): Notification =
-        Notification.Builder(service, Config.NOTIFICATION_CHANNEL_ID)
+    /**
+     * While the broken screen covers the phone, the notification says only that monitoring is
+     * on and offers no action, so that one tap cannot clear the screen.
+     */
+    fun build(state: MonitorState, report: CheckReport): Notification {
+        val isCovered = state == MonitorState.Triggered && Settings.canDrawOverlays(service)
+        val text = if (isCovered) COVERED_TEXT else MonitorStatusText.of(state, report)
+        val builder = Notification.Builder(service, Config.NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_camera)
             .setContentTitle(TITLE)
-            .setContentText(MonitorStatusText.of(state, report))
-            .setStyle(Notification.BigTextStyle().bigText(MonitorStatusText.of(state, report)))
+            .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
             .setOnlyAlertOnce(true)
             .setOngoing(true)
-            .addAction(toggleAction(state == MonitorState.Paused))
-            .build()
+        if (!isCovered) builder.addAction(toggleAction(state == MonitorState.Paused))
+        return builder.build()
+    }
 
     fun update(state: MonitorState, report: CheckReport) {
         manager.notify(Config.NOTIFICATION_ID, build(state, report))
@@ -50,5 +58,6 @@ internal class MonitorNotification(private val service: Service) {
     private companion object {
         const val TITLE = "Hushly is on"
         const val CHANNEL_NAME = "Monitoring"
+        const val COVERED_TEXT = "Monitoring"
     }
 }

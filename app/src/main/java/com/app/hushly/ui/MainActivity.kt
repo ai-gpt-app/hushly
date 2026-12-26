@@ -5,8 +5,10 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.text.InputType
 import android.widget.Button
 import android.widget.EditText
@@ -84,12 +86,22 @@ internal class MainActivity : Activity() {
     }
 
     private fun askThenStart() {
+        if (!Settings.canDrawOverlays(this)) {
+            askForOverlay()
+            return
+        }
         val missing = neededPermissions().filterNot { hasPermission(it) }
         if (missing.isEmpty()) {
             startMonitoring()
         } else {
             requestPermissions(missing.toTypedArray(), REQUEST_PERMISSIONS)
         }
+    }
+
+    private fun askForOverlay() {
+        tell("Allow Hushly to display over other apps, then tap Start again")
+        val own = Uri.parse("package:$packageName")
+        startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, own))
     }
 
     private fun neededPermissions(): List<String> =
