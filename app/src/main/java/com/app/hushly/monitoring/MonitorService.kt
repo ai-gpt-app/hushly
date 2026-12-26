@@ -40,6 +40,7 @@ internal class MonitorService : Service() {
         receiver = null
         controller?.stop()
         controller = null
+        container.isMonitoring = false
         super.onDestroy()
     }
 

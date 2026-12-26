@@ -25,10 +25,16 @@ internal class MainActivity : Activity() {
 
     private val container by lazy { (application as HushlyApplication).container }
     private val limitField by lazy { createLimitField() }
+    private val toggleButton by lazy { createToggleButton() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(createLayout())
+    }
+
+    override fun onResume() {
+        super.onResume()
+        showMonitoring()
     }
 
     override fun onRequestPermissionsResult(
@@ -48,8 +54,7 @@ internal class MainActivity : Activity() {
         fitsSystemWindows = true
         addView(TextView(context).apply { text = EXPLANATION })
         addView(limitField)
-        addView(button("Start monitoring") { askThenStart() })
-        addView(button("Stop monitoring") { stopService(serviceIntent()) })
+        addView(toggleButton)
     }
 
     private fun createLimitField() = EditText(this).apply {
@@ -58,9 +63,24 @@ internal class MainActivity : Activity() {
         setText(container.settings.current().childLimitMinutes.toString())
     }
 
-    private fun button(label: String, action: () -> Unit) = Button(this).apply {
-        text = label
-        setOnClickListener { action() }
+    private fun createToggleButton() = Button(this).apply {
+        setOnClickListener { toggle() }
+    }
+
+    private fun toggle() {
+        if (container.isMonitoring) stopMonitoring() else askThenStart()
+    }
+
+    private fun showMonitoring() {
+        val isOn = container.isMonitoring
+        toggleButton.text = if (isOn) "Stop monitoring" else "Start monitoring"
+        limitField.isEnabled = !isOn
+    }
+
+    private fun stopMonitoring() {
+        stopService(serviceIntent())
+        container.isMonitoring = false
+        showMonitoring()
     }
 
     private fun askThenStart() {
@@ -87,6 +107,8 @@ internal class MainActivity : Activity() {
             tell("Enroll the child first")
         } else if (saveLimit()) {
             startForegroundService(serviceIntent())
+            container.isMonitoring = true
+            showMonitoring()
             tell("Monitoring started")
         }
     }

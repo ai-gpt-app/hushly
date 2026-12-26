@@ -48,6 +48,9 @@ import com.app.hushly.storage.templates.TemplateRepository
 /** Creates and connects the objects of the app. */
 internal class AppContainer(private val context: Context) {
 
+    /** Whether monitoring was started and has not ended. Used on the main thread only. */
+    var isMonitoring = false
+
     val logger: Logger = AndroidLogger(
         context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0,
     )
