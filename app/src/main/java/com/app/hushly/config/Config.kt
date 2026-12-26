@@ -256,4 +256,10 @@ object Config {
 
     /** Shortest time between two enrollment attempts, in milliseconds. */
     const val ENROLLMENT_ATTEMPT_INTERVAL_MILLIS = 1_000L
+
+    /** Id of the notification channel of the monitoring service. */
+    const val NOTIFICATION_CHANNEL_ID = "monitoring"
+
+    /** Id of the notification of the monitoring service. Must not be zero. */
+    const val NOTIFICATION_ID = 1
 }
