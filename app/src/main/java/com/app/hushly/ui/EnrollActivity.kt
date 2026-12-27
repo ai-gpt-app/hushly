@@ -16,10 +16,12 @@ import com.app.hushly.camera.CameraError
 import com.app.hushly.camera.CameraFrame
 import com.app.hushly.camera.CameraListener
 import com.app.hushly.camera.FrameSource
+import com.app.hushly.config.Config
 import com.app.hushly.detection.GrayArgbConverter
 import com.app.hushly.enrollment.EnrollmentSession
 import com.app.hushly.enrollment.EnrollmentState
 import com.app.hushly.preprocessing.GrayImageRotator
+import java.io.ByteArrayOutputStream
 
 /** Enrolls the child named in the intent, with a mirrored preview. */
 internal class EnrollActivity : Activity() {
@@ -29,6 +31,7 @@ internal class EnrollActivity : Activity() {
     private val picture by lazy { ImageView(this).apply { scaleX = -1f } }
     private val status: TextView by lazy { label("Starting the camera") }
     private var source: FrameSource? = null
+    private val kept = mutableListOf<ByteArray>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,6 +39,8 @@ internal class EnrollActivity : Activity() {
         val layout = LinearLayout(this)
         layout.orientation = LinearLayout.VERTICAL
         layout.keepClearOfSystemBars()
+        val name = intent.getStringExtra(MainActivity.EXTRA_NAME).orEmpty()
+        layout.addView(title("Scanning $name"))
         layout.addView(status)
         layout.addView(picture, LinearLayout.LayoutParams(FILL, 0, 1f))
         setContentView(layout)
@@ -45,6 +50,7 @@ internal class EnrollActivity : Activity() {
         super.onResume()
         val name = intent.getStringExtra(MainActivity.EXTRA_NAME) ?: return finish()
         val session = container.enrollment(name) { state -> mainHandler.post { show(state) } }
+        kept.clear()
         val camera = container.frameSource(0L)
         source = camera
         camera.start(listener(session))
@@ -59,14 +65,38 @@ internal class EnrollActivity : Activity() {
 
     private fun listener(session: EnrollmentSession) = object : CameraListener {
         override fun onFrame(frame: CameraFrame) {
+            val before = accepted(session.state)
             session.onFrame(frame)
             val preview = preview(frame)
+            keepIfAccepted(before, session.state, preview)
             mainHandler.post { picture.setImageBitmap(preview) }
         }
 
         override fun onError(error: CameraError) {
             mainHandler.post { showError(error) }
         }
+    }
+
+    private fun accepted(state: EnrollmentState): Int = when (state) {
+        is EnrollmentState.Collecting -> state.accepted
+        is EnrollmentState.Saved -> Int.MAX_VALUE
+        else -> -1
+    }
+
+    /** Keeps a small copy of each accepted frame, and stores them once the child is saved. */
+    private fun keepIfAccepted(before: Int, state: EnrollmentState, frame: Bitmap) {
+        if (accepted(state) <= before) return
+        kept.add(compress(frame))
+        val name = intent.getStringExtra(MainActivity.EXTRA_NAME) ?: return
+        if (state is EnrollmentState.Saved) container.pictures.save(name, kept)
+    }
+
+    private fun compress(frame: Bitmap): ByteArray {
+        val height = frame.height * Config.PICTURE_WIDTH / frame.width
+        val small = Bitmap.createScaledBitmap(frame, Config.PICTURE_WIDTH, height, true)
+        val output = ByteArrayOutputStream()
+        small.compress(Bitmap.CompressFormat.JPEG, Config.PICTURE_QUALITY, output)
+        return output.toByteArray()
     }
 
     private fun preview(frame: CameraFrame): Bitmap {
@@ -83,7 +113,8 @@ internal class EnrollActivity : Activity() {
     private fun show(state: EnrollmentState) {
         status.text = EnrollmentText.of(state)
         if (state is EnrollmentState.Saved) {
-            Toast.makeText(this, "Child enrolled", Toast.LENGTH_LONG).show()
+            val name = intent.getStringExtra(MainActivity.EXTRA_NAME)
+            Toast.makeText(this, "$name enrolled", Toast.LENGTH_LONG).show()
             finish()
         }
     }

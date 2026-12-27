@@ -41,7 +41,9 @@ internal fun Activity.showScreen(content: View) {
     val margin = content.dp(MARGIN_DP)
     content.setPadding(margin, margin, margin, margin)
     val scroll = ScrollView(this)
+    scroll.isFillViewport = true
     scroll.addView(content)
+    scroll.setBackgroundColor(Palette(this).page)
     scroll.keepClearOfSystemBars()
     setContentView(scroll)
 }

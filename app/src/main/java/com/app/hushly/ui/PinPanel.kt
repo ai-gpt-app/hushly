@@ -3,6 +3,7 @@ package com.app.hushly.ui
 import android.annotation.SuppressLint
 import android.content.Context
 import android.text.InputType
+import android.view.View
 import android.widget.LinearLayout
 import com.app.hushly.storage.pin.PinCheckResult
 import com.app.hushly.storage.pin.PinFormat
@@ -24,11 +25,12 @@ internal class PinPanel(
 
     init {
         orientation = VERTICAL
-        addView(context.label(if (isNew) "Create a parent PIN" else "Enter the parent PIN"))
-        addView(pin)
-        if (isNew) addView(repeat)
-        addView(context.button("Continue") { submit() })
-        addView(message)
+        add(context.title(if (isNew) "Create a parent PIN" else "Parent PIN"))
+        add(pin)
+        if (isNew) add(repeat)
+        add(message)
+        addView(View(context), LayoutParams(0, 0, 1f))
+        add(context.button("Continue") { submit() })
     }
 
     private fun submit() {

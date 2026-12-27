@@ -10,6 +10,8 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
 import android.widget.Toast
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import com.app.hushly.HushlyApplication
 import com.app.hushly.monitoring.MonitorService
 import com.app.hushly.storage.result.StorageResult
@@ -18,19 +20,22 @@ import com.app.hushly.storage.result.StorageResult
 internal class MainActivity : Activity() {
 
     private val container by lazy { (application as HushlyApplication).container }
-    private var home: HomePanel? = null
+    private var isUnlocked = false
+    private var page = Page.Home
+    private var selectedChild = ""
+    private var backCallback: OnBackInvokedCallback? = null
     private var isEnrolling = false
 
     override fun onResume() {
         super.onResume()
         isEnrolling = false
         startIfReady()
-        home?.refresh() ?: showPin()
+        if (isUnlocked) open(page) else showPin()
     }
 
     override fun onStop() {
         super.onStop()
-        if (!isEnrolling) home = null
+        if (!isEnrolling) isUnlocked = false
     }
 
     override fun onRequestPermissionsResult(
@@ -39,18 +44,76 @@ internal class MainActivity : Activity() {
         grantResults: IntArray,
     ) {
         startIfReady()
-        home?.refresh()
+        if (isUnlocked) open(page)
     }
 
     private fun showPin() {
+        watchBack(false)
         showScreen(PinPanel(this, container.pins) { showHome() })
     }
 
     private fun showHome() {
-        val panel = HomePanel(this, container, ::toggle, ::enroll)
-        home = panel
-        showScreen(panel)
+        isUnlocked = true
+        open(Page.Home)
         askForPermissions()
+    }
+
+    private fun open(next: Page) {
+        page = next
+        val view = when (next) {
+            Page.Home -> homeScreen(container, ::toggle, ::open)
+            Page.Children ->
+                childrenScreen(container.children, ::enroll, ::openChild, ::deleteAll)
+            Page.Pictures ->
+                picturesScreen(selectedChild, container.pictures.load(selectedChild), ::delete)
+            Page.Time -> timeScreen(container.settings, ::changed)
+            Page.Gallery -> galleryScreen()
+        }
+        showScreen(view)
+        watchBack(next != Page.Home)
+    }
+
+    private fun openChild(name: String) {
+        selectedChild = name
+        open(Page.Pictures)
+    }
+
+    private fun delete() {
+        container.children.delete(selectedChild)
+        container.pictures.delete(selectedChild)
+        open(Page.Children)
+    }
+
+    private fun deleteAll() {
+        container.children.deleteAll()
+        container.pictures.deleteAll()
+        open(Page.Children)
+    }
+
+    /** Redraws the screen, and lets a running service apply new rules at once. */
+    private fun changed() {
+        startIfReady()
+        open(page)
+    }
+
+    /** From Android 13, back is delivered to a callback instead of [onBackPressed]. */
+    private fun watchBack(isWanted: Boolean) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        backCallback?.let { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) }
+        backCallback = null
+        if (!isWanted) return
+        val callback = OnBackInvokedCallback { open(Page.Home) }
+        onBackInvokedDispatcher.registerOnBackInvokedCallback(
+            OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+            callback,
+        )
+        backCallback = callback
+    }
+
+    @Deprecated("Used before Android 13")
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        if (isUnlocked && page != Page.Home) open(Page.Home) else super.onBackPressed()
     }
 
     private fun toggle() {
@@ -60,7 +123,7 @@ internal class MainActivity : Activity() {
         } else {
             turnOn()
         }
-        home?.refresh()
+        if (isUnlocked) open(page)
     }
 
     private fun turnOn() {

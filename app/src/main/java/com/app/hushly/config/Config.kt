@@ -281,15 +281,6 @@ object Config {
     /** Time the damage takes to spread, in milliseconds. */
     const val BREAK_GROWTH_MILLIS = 800L
 
-    /** When the opening flashes start. Fewer than three a second, to be safe to watch. */
-    val FLASH_STARTS_MILLIS = listOf(0L, 600L, 1_200L)
-
-    /** Length of one flash, in milliseconds. */
-    const val FLASH_MILLIS = 90L
-
-    /** Time between changes of the glitch style, in milliseconds. */
-    const val GLITCH_INTERVAL_MILLIS = 1_500L
-
     /** Length of the vibration when the screen breaks, in milliseconds. */
     const val VIBRATION_MILLIS = 350L
 
@@ -307,4 +298,10 @@ object Config {
 
     /** Id of the reminder notification. */
     const val RESUME_NOTIFICATION_ID = 2
+
+    /** Width in pixels of each stored enrollment picture. */
+    const val PICTURE_WIDTH = 240
+
+    /** JPEG quality, 0 to 100, of each stored enrollment picture. */
+    const val PICTURE_QUALITY = 80
 }

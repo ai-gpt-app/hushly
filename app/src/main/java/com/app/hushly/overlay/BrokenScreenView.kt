@@ -9,7 +9,6 @@ import android.graphics.RectF
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
-import com.app.hushly.config.Config
 
 /**
  * A broken screen. It takes every touch and shows no reaction. [onTap] receives the
@@ -25,7 +24,6 @@ internal class BrokenScreenView(
 
     private val painter = DamagePainter(look)
     private val shownAtMillis = SystemClock.uptimeMillis()
-    private val isGlitch = look.style == BrokenStyle.Glitch
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.LTGRAY
         textAlign = Paint.Align.CENTER
@@ -44,16 +42,11 @@ internal class BrokenScreenView(
 
     override fun onDraw(canvas: Canvas) {
         val elapsed = SystemClock.uptimeMillis() - shownAtMillis
-        val tick = (elapsed / Config.GLITCH_INTERVAL_MILLIS).toInt()
-        painter.paint(canvas, BreakTimeline.growth(elapsed), tick)
-        if (BreakTimeline.isFlash(elapsed)) canvas.drawColor(FLASH_COLOUR)
+        val growth = BreakTimeline.growth(elapsed)
+        painter.paint(canvas, growth)
         textPaint.setShadowLayer(SHADOW, 0f, 0f, Color.BLACK)
         canvas.drawText(LABEL, emergencyArea.centerX(), emergencyArea.centerY(), textPaint)
-        if (!BreakTimeline.isSettled(elapsed)) {
-            postInvalidateOnAnimation()
-        } else if (isGlitch) {
-            postInvalidateDelayed(Config.GLITCH_INTERVAL_MILLIS)
-        }
+        if (growth < 1f) postInvalidateOnAnimation()
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -75,6 +68,5 @@ internal class BrokenScreenView(
         const val BUTTON_BOTTOM = 0.95f
         const val TEXT_SIZE = 0.035f
         const val SHADOW = 8f
-        const val FLASH_COLOUR = 0xCCFFFFFF.toInt()
     }
 }

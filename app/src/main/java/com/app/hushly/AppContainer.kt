@@ -22,6 +22,7 @@ import com.app.hushly.enrollment.EnrollmentSession
 import com.app.hushly.enrollment.SampleCollector
 import com.app.hushly.monitoring.MonitoringSwitch
 import com.app.hushly.storage.children.ChildRepository
+import com.app.hushly.storage.children.PictureRepository
 import com.app.hushly.storage.pin.EncryptedPinRepository
 import com.app.hushly.storage.pin.Pbkdf2PinHasher
 import com.app.hushly.storage.pin.PinAttemptPolicy
@@ -41,6 +42,7 @@ import com.app.hushly.overlay.BrokenScreenOverlay
 import com.app.hushly.overlay.BrokenScreenEffects
 import com.app.hushly.overlay.LookPicker
 import com.app.hushly.policy.MonitorEvent
+import com.app.hushly.policy.MonitorState
 import com.app.hushly.policy.MonitorStateMachine
 import com.app.hushly.preprocessing.FaceGeometryNormalizer
 import com.app.hushly.preprocessing.GammaCorrector
@@ -75,6 +77,7 @@ internal class AppContainer(private val context: Context) {
     )
     val settings: SettingsRepository = EncryptedSettingsRepository(blobs, cipher, logger)
     val children = ChildRepository(blobs, cipher)
+    val pictures = PictureRepository(context.filesDir, blobs, cipher)
     val monitoring = MonitoringSwitch(context)
     val pins: PinRepository = EncryptedPinRepository(
         blobs,
@@ -145,6 +148,12 @@ internal class AppContainer(private val context: Context) {
         )
         return FaceDescriber(detector, pipeline, UniformLbpExtractor(), FaceQualityGate())
     }
+
+    /** The saved state of the monitor. */
+    fun monitorState(): MonitorState = stateStore.restore()
+
+    /** The clock that the saved state's times refer to. */
+    fun nowMillis(): Long = AndroidClock.elapsedRealtimeMillis()
 
     /** Returns a new enrollment of the child called [name]. */
     fun enrollment(name: String, listener: EnrollmentListener): EnrollmentSession {
