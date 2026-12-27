@@ -1,41 +1,36 @@
 package com.app.hushly.ui
 
 import android.Manifest
-import android.annotation.SuppressLint
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.text.InputType
-import android.widget.Button
-import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.TextView
+import android.view.accessibility.AccessibilityManager
 import android.widget.Toast
 import com.app.hushly.HushlyApplication
-import com.app.hushly.config.Config
 import com.app.hushly.monitoring.MonitorService
-import com.app.hushly.policy.PolicySettings
 import com.app.hushly.storage.result.StorageResult
 
-/** A plain screen to start and stop monitoring, until the parent screens exist. */
-@SuppressLint("SetTextI18n")
+/** The parent screen, behind the PIN. Opening it also resumes monitoring that should be on. */
 internal class MainActivity : Activity() {
 
     private val container by lazy { (application as HushlyApplication).container }
-    private val limitField by lazy { createLimitField() }
-    private val toggleButton by lazy { createToggleButton() }
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContentView(createLayout())
-    }
+    private var home: HomePanel? = null
+    private var isEnrolling = false
 
     override fun onResume() {
         super.onResume()
-        showMonitoring()
+        isEnrolling = false
+        startIfReady()
+        home?.refresh() ?: showPin()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isEnrolling) home = null
     }
 
     override fun onRequestPermissionsResult(
@@ -43,97 +38,77 @@ internal class MainActivity : Activity() {
         permissions: Array<out String>,
         grantResults: IntArray,
     ) {
-        if (hasPermission(Manifest.permission.CAMERA)) {
-            startMonitoring()
-        } else {
-            tell("Camera permission is needed. Allow it in the app settings.")
-        }
+        startIfReady()
+        home?.refresh()
     }
 
-    private fun createLayout() = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        fitsSystemWindows = true
-        addView(TextView(context).apply { text = EXPLANATION })
-        addView(limitField)
-        addView(toggleButton)
+    private fun showPin() {
+        showScreen(PinPanel(this, container.pins) { showHome() })
     }
 
-    private fun createLimitField() = EditText(this).apply {
-        inputType = InputType.TYPE_CLASS_NUMBER
-        hint = "Limit in minutes"
-        setText(container.settings.current().childLimitMinutes.toString())
-    }
-
-    private fun createToggleButton() = Button(this).apply {
-        setOnClickListener { toggle() }
+    private fun showHome() {
+        val panel = HomePanel(this, container, ::toggle, ::enroll)
+        home = panel
+        showScreen(panel)
+        askForPermissions()
     }
 
     private fun toggle() {
-        if (container.isMonitoring) stopMonitoring() else askThenStart()
+        if (container.monitoring.isWanted) {
+            container.monitoring.isWanted = false
+            stopService(serviceIntent())
+        } else {
+            turnOn()
+        }
+        home?.refresh()
     }
 
-    private fun showMonitoring() {
-        val isOn = container.isMonitoring
-        toggleButton.text = if (isOn) "Stop monitoring" else "Start monitoring"
-        limitField.isEnabled = !isOn
+    private fun turnOn() {
+        val loaded = container.children.load() as? StorageResult.Success
+        when {
+            loaded?.value.isNullOrEmpty() -> tell("Enroll a child first")
+            !hasPermission(Manifest.permission.CAMERA) -> askForPermissions()
+            !isAccessibilityOn() -> {
+                tell("Turn on Hushly under Accessibility, then come back")
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            }
+            else -> container.monitoring.isWanted = true
+        }
+        startIfReady()
     }
 
-    private fun stopMonitoring() {
+    private fun enroll(name: String) {
+        if (!hasPermission(Manifest.permission.CAMERA)) return askForPermissions()
+        isEnrolling = true
         stopService(serviceIntent())
-        container.isMonitoring = false
-        showMonitoring()
+        startActivity(Intent(this, EnrollActivity::class.java).putExtra(EXTRA_NAME, name))
     }
 
-    private fun askThenStart() {
-        if (container.overlayHost == null) {
-            askForAccessibility()
-            return
-        }
-        val missing = neededPermissions().filterNot { hasPermission(it) }
-        if (missing.isEmpty()) {
-            startMonitoring()
-        } else {
-            requestPermissions(missing.toTypedArray(), REQUEST_PERMISSIONS)
-        }
+    private fun startIfReady() {
+        val isReady = container.monitoring.isWanted &&
+            hasPermission(Manifest.permission.CAMERA) &&
+            isAccessibilityOn()
+        if (isReady) startForegroundService(serviceIntent())
     }
 
-    private fun askForAccessibility() {
-        tell("Turn on Hushly under Accessibility, then tap Start again")
-        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+    private fun isAccessibilityOn(): Boolean {
+        val manager = getSystemService(AccessibilityManager::class.java)
+        return manager
+            .getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+            .any { it.resolveInfo.serviceInfo.packageName == packageName }
     }
 
-    private fun neededPermissions(): List<String> =
+    private fun askForPermissions() {
+        val needed = mutableListOf(Manifest.permission.CAMERA)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            listOf(Manifest.permission.CAMERA, Manifest.permission.POST_NOTIFICATIONS)
-        } else {
-            listOf(Manifest.permission.CAMERA)
+            needed.add(Manifest.permission.POST_NOTIFICATIONS)
         }
+        val missing = needed.filterNot { hasPermission(it) }
+        if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), 1)
+    }
 
     private fun hasPermission(permission: String): Boolean =
         checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
-
-    private fun startMonitoring() {
-        if (container.templates.load() !is StorageResult.Success) {
-            tell("Enroll the child first")
-        } else if (saveLimit()) {
-            startForegroundService(serviceIntent())
-            container.isMonitoring = true
-            showMonitoring()
-            tell("Monitoring started")
-        }
-    }
-
-    private fun saveLimit(): Boolean {
-        val minutes = limitField.text.toString().toIntOrNull()
-        if (minutes == null || minutes < Config.MIN_CHILD_LIMIT_MINUTES) {
-            tell("Enter a limit of at least ${Config.MIN_CHILD_LIMIT_MINUTES}")
-            return false
-        }
-        val next = PolicySettings(minutes, container.settings.current().cooldownMinutes)
-        val isSaved = container.settings.save(next) is StorageResult.Success
-        if (!isSaved) tell("Could not save the limit")
-        return isSaved
-    }
 
     private fun serviceIntent() = Intent(this, MonitorService::class.java)
 
@@ -141,10 +116,7 @@ internal class MainActivity : Activity() {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 
-    private companion object {
-        const val REQUEST_PERMISSIONS = 1
-        const val EXPLANATION = "When the screen has been on for the limit, the front camera " +
-            "checks for the enrolled child. Pictures are never stored or sent. A notification " +
-            "shows while monitoring is on."
+    companion object {
+        const val EXTRA_NAME = "name"
     }
 }

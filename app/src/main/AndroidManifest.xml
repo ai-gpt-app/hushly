@@ -7,6 +7,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.front" android:required="false" />
     <application
@@ -21,16 +22,8 @@
 
         <activity
                 android:name=".ui.MainActivity"
+                android:windowSoftInputMode="adjustResize"
                 android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-        <activity
-                android:name=".ui.check.DetectionCheckActivity"
-                android:exported="true"
-                android:label="Hushly check">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -52,6 +45,17 @@
                     android:name="android.accessibilityservice"
                     android:resource="@xml/broken_screen_service" />
         </service>
+        <activity
+                android:name=".ui.EnrollActivity"
+                android:exported="false"
+                android:screenOrientation="portrait" />
+        <receiver
+                android:name=".monitoring.BootReceiver"
+                android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

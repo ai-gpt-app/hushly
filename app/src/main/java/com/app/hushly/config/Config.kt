@@ -292,4 +292,19 @@ object Config {
 
     /** Length of the vibration when the screen breaks, in milliseconds. */
     const val VIBRATION_MILLIS = 350L
+
+    /** File name of the encrypted list of children. */
+    const val CHILDREN_FILE_NAME = "children.bin"
+
+    /** Most children that can be enrolled. */
+    const val MAX_CHILDREN = 6
+
+    /** Longest name of a child, in characters. */
+    const val MAX_CHILD_NAME_LENGTH = 30
+
+    /** Notification channel of the reminder shown after a restart. */
+    const val RESUME_CHANNEL_ID = "resume"
+
+    /** Id of the reminder notification. */
+    const val RESUME_NOTIFICATION_ID = 2
 }

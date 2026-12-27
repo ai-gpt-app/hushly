@@ -17,6 +17,15 @@ import com.app.hushly.detection.AndroidFaceFinder
 import com.app.hushly.detection.CapabilityFaceDetector
 import com.app.hushly.detection.HardwareFaceDetector
 import com.app.hushly.detection.PlatformFaceDetector
+import com.app.hushly.enrollment.EnrollmentListener
+import com.app.hushly.enrollment.EnrollmentSession
+import com.app.hushly.enrollment.SampleCollector
+import com.app.hushly.monitoring.MonitoringSwitch
+import com.app.hushly.storage.children.ChildRepository
+import com.app.hushly.storage.pin.EncryptedPinRepository
+import com.app.hushly.storage.pin.Pbkdf2PinHasher
+import com.app.hushly.storage.pin.PinAttemptPolicy
+import com.app.hushly.storage.pin.PinRepository
 import com.app.hushly.features.UniformLbpExtractor
 import com.app.hushly.logger.AndroidLogger
 import com.app.hushly.logger.Logger
@@ -46,14 +55,10 @@ import com.app.hushly.storage.settings.EncryptedSettingsRepository
 import com.app.hushly.storage.settings.SettingsRepository
 import com.app.hushly.storage.state.EncryptedMonitorStateStore
 import com.app.hushly.storage.state.StatePersistingListener
-import com.app.hushly.storage.templates.EncryptedTemplateRepository
-import com.app.hushly.storage.templates.TemplateRepository
+import java.security.SecureRandom
 
 /** Creates and connects the objects of the app. */
 internal class AppContainer(private val context: Context) {
-
-    /** Whether monitoring was started and has not ended. Used on the main thread only. */
-    var isMonitoring = false
 
     /** The connected accessibility service, or null. Used on the main thread only. */
     var overlayHost: AccessibilityService? = null
@@ -69,8 +74,22 @@ internal class AppContainer(private val context: Context) {
         logger,
     )
     val settings: SettingsRepository = EncryptedSettingsRepository(blobs, cipher, logger)
-    val templates: TemplateRepository = EncryptedTemplateRepository(blobs, cipher, logger)
+    val children = ChildRepository(blobs, cipher)
+    val monitoring = MonitoringSwitch(context)
+    val pins: PinRepository = EncryptedPinRepository(
+        blobs,
+        cipher,
+        Pbkdf2PinHasher(logger),
+        PinAttemptPolicy(AndroidClock),
+        SecureRandom(),
+        logger,
+    )
     private val stateStore = EncryptedMonitorStateStore(blobs, cipher, logger)
+
+    init {
+        // The single child format is no longer read, so its face data must not stay behind.
+        blobs.delete(Config.TEMPLATES_FILE_NAME)
+    }
 
     /** Returns a new controller that continues from the saved state. */
     fun monitorController(
@@ -82,7 +101,7 @@ internal class AppContainer(private val context: Context) {
         val overlay = brokenScreen { controller?.onEvent(MonitorEvent.ParentDismissedOverlay) }
         return MonitorController(
             stateMachine(isScreenOn),
-            frameSource(),
+            frameSource(Config.FRAME_INTERVAL_MILLIS),
             frameJudge(),
             HandlerScheduler(Handler(Looper.getMainLooper())),
             overlay,
@@ -112,7 +131,7 @@ internal class AppContainer(private val context: Context) {
 
     private fun frameJudge(): ChildFrameJudge {
         val finder = NearestDistanceFinder(ChiSquareDistance)
-        return ChildFrameJudge(describer(), templates, finder, ThresholdCalibrator(finder))
+        return ChildFrameJudge(describer(), children, finder, ThresholdCalibrator(finder))
     }
 
     private fun describer(): FaceDescriber {
@@ -127,7 +146,19 @@ internal class AppContainer(private val context: Context) {
         return FaceDescriber(detector, pipeline, UniformLbpExtractor(), FaceQualityGate())
     }
 
-    private fun frameSource(): FrameSource {
+    /** Returns a new enrollment of the child called [name]. */
+    fun enrollment(name: String, listener: EnrollmentListener): EnrollmentSession {
+        val finder = NearestDistanceFinder(ChiSquareDistance)
+        return EnrollmentSession(
+            SampleCollector(describer(), AndroidClock),
+            ThresholdCalibrator(finder),
+            children.templatesFor(name),
+            listener,
+        )
+    }
+
+    /** Returns a new front camera that gives a frame at most every [intervalMillis]. */
+    fun frameSource(intervalMillis: Long): FrameSource {
         val manager = context.getSystemService(CameraManager::class.java)
         val displays = context.getSystemService(DisplayManager::class.java)
         return Camera2FrameSource(
@@ -136,6 +167,7 @@ internal class AppContainer(private val context: Context) {
             DisplayManagerRotationProvider(displays),
             AndroidClock,
             logger,
+            frameIntervalMillis = intervalMillis,
         )
     }
 }

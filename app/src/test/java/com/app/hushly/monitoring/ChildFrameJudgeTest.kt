@@ -16,27 +16,26 @@ import com.app.hushly.storage.blob.FakeBlobStorage
 import com.app.hushly.storage.crypto.AesGcmBlobCipher
 import com.app.hushly.storage.crypto.FakeSecretKeyProvider
 import com.app.hushly.storage.crypto.testKey
-import com.app.hushly.storage.templates.EncryptedTemplateRepository
+import com.app.hushly.storage.children.ChildRepository
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ChildFrameJudgeTest {
 
     private val describer = FakeFrameDescriber()
-    private val repository = EncryptedTemplateRepository(
+    private val children = ChildRepository(
         FakeBlobStorage(),
         AesGcmBlobCipher(FakeSecretKeyProvider(testKey(1)), NoOpLogger),
-        NoOpLogger,
     )
     private val finder = NearestDistanceFinder(ChiSquareDistance)
     private val judge =
-        ChildFrameJudge(describer, repository, finder, ThresholdCalibrator(finder))
+        ChildFrameJudge(describer, children, finder, ThresholdCalibrator(finder))
 
     private fun vector(first: Float) =
         FeatureVector(FloatArray(3776) { if (it == 0) first else 1f })
 
     private fun enroll() {
-        repository.save(ChildTemplates(listOf(vector(1f), vector(2f))))
+        children.templatesFor("Asha").save(ChildTemplates(listOf(vector(1f), vector(2f))))
     }
 
     private fun see(vararg vectors: FeatureVector): MatchResult {
@@ -48,6 +47,16 @@ class ChildFrameJudgeTest {
     fun `one matching face among others is the child`() {
         enroll()
         assertEquals(MatchResult.Child, see(vector(100f), vector(1f)))
+    }
+
+    @Test
+    fun `children are kept apart and deleted one at a time`() {
+        enroll()
+        children.templatesFor("Ravi").save(ChildTemplates(listOf(vector(50f), vector(51f))))
+        assertEquals(MatchResult.Child, see(vector(50f)))
+        children.delete("Ravi")
+        assertEquals(MatchResult.Unknown, see(vector(50f)))
+        assertEquals(MatchResult.Child, see(vector(1f)))
     }
 
     @Test

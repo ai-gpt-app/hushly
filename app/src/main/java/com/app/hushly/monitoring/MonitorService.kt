@@ -1,5 +1,6 @@
 package com.app.hushly.monitoring
 
+import android.app.KeyguardManager
 import android.app.Service
 import android.content.Intent
 import android.content.IntentFilter
@@ -40,7 +41,6 @@ internal class MonitorService : Service() {
         receiver = null
         controller?.stop()
         controller = null
-        container.isMonitoring = false
         super.onDestroy()
     }
 
@@ -54,7 +54,7 @@ internal class MonitorService : Service() {
 
     private fun startMonitoring(): MonitorController? {
         if (!enterForeground()) return null
-        val isScreenOn = getSystemService(PowerManager::class.java).isInteractive
+        val isScreenOn = isInUse()
         val created = container.monitorController(isScreenOn, notification::update)
         controller = created
         watchScreen(created)
@@ -62,12 +62,17 @@ internal class MonitorService : Service() {
         return created
     }
 
+    private fun isInUse(): Boolean =
+        getSystemService(PowerManager::class.java).isInteractive &&
+            !getSystemService(KeyguardManager::class.java).isKeyguardLocked
+
     private fun screenEvent(isScreenOn: Boolean): MonitorEvent =
         if (isScreenOn) MonitorEvent.ScreenTurnedOn else MonitorEvent.ScreenTurnedOff
 
     private fun watchScreen(running: MonitorController) {
         val filter = IntentFilter(Intent.ACTION_SCREEN_ON)
         filter.addAction(Intent.ACTION_SCREEN_OFF)
+        filter.addAction(Intent.ACTION_USER_PRESENT)
         val created = ScreenStateReceiver(running::onEvent)
         registerReceiver(created, filter)
         receiver = created

@@ -1,10 +1,10 @@
-package com.app.hushly.ui.check
+package com.app.hushly.ui
 
 import com.app.hushly.enrollment.EnrollmentState
 import com.app.hushly.enrollment.PoseHint
 import com.app.hushly.recognition.RejectReason
 
-/** TEMPORARY. Says in words where an enrollment stands. */
+/** Says in words where an enrollment stands. */
 internal object EnrollmentText {
 
     fun of(state: EnrollmentState): String = when (state) {
