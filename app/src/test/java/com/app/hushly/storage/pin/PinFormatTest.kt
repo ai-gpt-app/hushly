@@ -12,13 +12,10 @@ class PinFormatTest {
     fun `four digits are valid`() = assertTrue(isValid("1234"))
 
     @Test
-    fun `twelve digits are valid`() = assertTrue(isValid("123456789012"))
+    fun `five digits are too long`() = assertFalse(isValid("12345"))
 
     @Test
     fun `three digits are too short`() = assertFalse(isValid("123"))
-
-    @Test
-    fun `thirteen digits are too long`() = assertFalse(isValid("1234567890123"))
 
     @Test
     fun `an empty PIN is invalid`() = assertFalse(isValid(""))

@@ -63,7 +63,14 @@ internal class MainActivity : Activity() {
         val view = when (next) {
             Page.Home -> homeScreen(container, ::toggle, ::open)
             Page.Children ->
-                childrenScreen(container.children, ::enroll, ::openChild, ::deleteAll, ::test)
+                childrenScreen(
+                    container.children,
+                    { name -> container.pictures.load(name).firstOrNull() },
+                    ::enroll,
+                    ::openChild,
+                    ::deleteAll,
+                    ::test,
+                )
             Page.Pictures ->
                 picturesScreen(selectedChild, container.pictures.load(selectedChild), ::delete)
             Page.Time -> timeScreen(container.settings, ::changed)

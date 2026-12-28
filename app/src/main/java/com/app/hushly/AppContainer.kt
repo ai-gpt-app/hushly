@@ -18,9 +18,6 @@ import com.app.hushly.detection.CapabilityFaceDetector
 import com.app.hushly.detection.HardwareFaceDetector
 import com.app.hushly.detection.PlatformFaceDetector
 import com.app.hushly.detection.WholeFaceDetector
-import com.app.hushly.enrollment.EnrollmentListener
-import com.app.hushly.enrollment.EnrollmentSession
-import com.app.hushly.enrollment.SampleCollector
 import com.app.hushly.monitoring.MonitoringSwitch
 import com.app.hushly.monitoring.RecognitionProbe
 import com.app.hushly.storage.children.ChildRepository
@@ -29,6 +26,7 @@ import com.app.hushly.storage.pin.EncryptedPinRepository
 import com.app.hushly.storage.pin.Pbkdf2PinHasher
 import com.app.hushly.storage.pin.PinAttemptPolicy
 import com.app.hushly.storage.pin.PinRepository
+import com.app.hushly.enrollment.ManualScan
 import com.app.hushly.features.UniformLbpExtractor
 import com.app.hushly.logger.AndroidLogger
 import com.app.hushly.logger.Logger
@@ -173,16 +171,9 @@ internal class AppContainer(private val context: Context) {
     /** The clock that the saved state's times refer to. */
     fun nowMillis(): Long = AndroidClock.elapsedRealtimeMillis()
 
-    /** Returns a new enrollment of the child called [name]. */
-    fun enrollment(name: String, listener: EnrollmentListener): EnrollmentSession {
-        val finder = NearestDistanceFinder(ChiSquareDistance)
-        return EnrollmentSession(
-            SampleCollector(scanDescriber(), AndroidClock),
-            ThresholdCalibrator(finder),
-            children.templatesFor(name),
-            listener,
-        )
-    }
+    /** Returns a new, empty scan of the child called [name]. */
+    fun scan(name: String): ManualScan =
+        ManualScan(scanDescriber(), children.templatesFor(name))
 
     /** Returns a new probe for the parent's recognition test. */
     fun recognitionProbe(): RecognitionProbe {

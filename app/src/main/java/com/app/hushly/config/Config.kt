@@ -109,11 +109,11 @@ object Config {
     /** File name of the encrypted face templates. */
     const val TEMPLATES_FILE_NAME = "templates.bin"
 
-    /** Fewest digits in a parent PIN. */
-    const val MIN_PIN_LENGTH = 4
+    /** Digits in a new parent PIN. */
+    const val PIN_LENGTH = 4
 
-    /** Most digits in a parent PIN. */
-    const val MAX_PIN_LENGTH = 12
+    /** Most digits of a PIN made by an earlier version, still accepted to unlock once. */
+    const val MAX_OLD_PIN_LENGTH = 12
 
     /** Length in bytes of the random salt mixed into every PIN hash. */
     const val PIN_SALT_BYTES = 16
@@ -248,14 +248,8 @@ object Config {
     /** Lowest standard deviation of face pixels (gray levels). Below it the face is too flat. */
     const val MIN_FACE_CONTRAST = 25f
 
-    /** Face samples collected for one enrollment. */
+    /** Most face samples kept for one child. */
     const val ENROLLMENT_SAMPLE_COUNT = 15
-
-    /** Most frames examined in one enrollment before giving up. */
-    const val ENROLLMENT_MAX_ATTEMPTS = 60
-
-    /** Shortest time between two enrollment attempts, in milliseconds. */
-    const val ENROLLMENT_ATTEMPT_INTERVAL_MILLIS = 1_000L
 
     /** Id of the notification channel of the monitoring service. */
     const val NOTIFICATION_CHANNEL_ID = "monitoring"
@@ -316,4 +310,7 @@ object Config {
 
     /** Space a face must keep from each edge of a scan frame, as a share of the image. */
     const val SCAN_EDGE_MARGIN_RATIO = 0.03f
+
+    /** Fewest pictures a parent must take before a child can be saved. */
+    const val MIN_SCAN_SAMPLES = 8
 }

@@ -25,7 +25,7 @@ internal class EncryptedPinRepository(
 
     override fun setPin(pin: CharArray): StorageResult<Unit> {
         try {
-            require(PinFormat.isValid(pin)) { "PIN must be 4 to 12 digits" }
+            require(PinFormat.isValid(pin)) { "PIN must be 4 digits" }
             return storeNewPin(pin)
         } finally {
             pin.fill(WIPE)
