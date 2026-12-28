@@ -21,6 +21,7 @@ import com.app.hushly.enrollment.EnrollmentListener
 import com.app.hushly.enrollment.EnrollmentSession
 import com.app.hushly.enrollment.SampleCollector
 import com.app.hushly.monitoring.MonitoringSwitch
+import com.app.hushly.monitoring.RecognitionProbe
 import com.app.hushly.storage.children.ChildRepository
 import com.app.hushly.storage.children.PictureRepository
 import com.app.hushly.storage.pin.EncryptedPinRepository
@@ -163,6 +164,28 @@ internal class AppContainer(private val context: Context) {
             ThresholdCalibrator(finder),
             children.templatesFor(name),
             listener,
+        )
+    }
+
+    /** Returns a new probe for the parent's recognition test. */
+    fun recognitionProbe(): RecognitionProbe {
+        val finder = NearestDistanceFinder(ChiSquareDistance)
+        val detector = CapabilityFaceDetector(
+            HardwareFaceDetector(),
+            PlatformFaceDetector(AndroidFaceFinder(logger)),
+        )
+        val pipeline = PreprocessingPipeline(
+            FaceGeometryNormalizer(),
+            listOf(GammaCorrector(), HistogramEqualizer()),
+        )
+        return RecognitionProbe(
+            detector,
+            pipeline,
+            UniformLbpExtractor(),
+            FaceQualityGate(),
+            children,
+            finder,
+            ThresholdCalibrator(finder),
         )
     }
 

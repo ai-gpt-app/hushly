@@ -52,7 +52,7 @@ object Config {
     /** Child frames in a row that must agree before the child is confirmed. */
     const val REQUIRED_CONSECUTIVE_FRAMES = 5
 
-    /** Calibrated threshold = worst leave-one-out distance times this, for natural variation. */
+    /** Calibrated threshold = median leave-one-out distance times this, for natural variation. */
     const val THRESHOLD_HEADROOM_RATIO = 1.1f
 
     /** Fewest samples per person that leave-one-out testing can work with. */

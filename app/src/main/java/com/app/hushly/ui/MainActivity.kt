@@ -63,7 +63,7 @@ internal class MainActivity : Activity() {
         val view = when (next) {
             Page.Home -> homeScreen(container, ::toggle, ::open)
             Page.Children ->
-                childrenScreen(container.children, ::enroll, ::openChild, ::deleteAll)
+                childrenScreen(container.children, ::enroll, ::openChild, ::deleteAll, ::test)
             Page.Pictures ->
                 picturesScreen(selectedChild, container.pictures.load(selectedChild), ::delete)
             Page.Time -> timeScreen(container.settings, ::changed)
@@ -145,6 +145,14 @@ internal class MainActivity : Activity() {
         isEnrolling = true
         stopService(serviceIntent())
         startActivity(Intent(this, EnrollActivity::class.java).putExtra(EXTRA_NAME, name))
+    }
+
+    /** Monitoring stops during the test, because both need the camera. */
+    private fun test() {
+        if (!hasPermission(Manifest.permission.CAMERA)) return askForPermissions()
+        isEnrolling = true
+        stopService(serviceIntent())
+        startActivity(Intent(this, TestActivity::class.java))
     }
 
     private fun startIfReady() {

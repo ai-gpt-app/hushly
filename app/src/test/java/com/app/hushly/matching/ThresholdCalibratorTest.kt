@@ -17,7 +17,13 @@ class ThresholdCalibratorTest {
         val calibration = calibrator.calibrate(templates(1f, 1.5f, 3f))
         assertEquals(1.5f, calibration.report.maxGenuineDistance, 0f)
         assertEquals(0.8333333f, calibration.report.meanGenuineDistance, 1e-6f)
-        assertEquals(3f, calibration.threshold.maxDistance, 0f)
+        assertEquals(1f, calibration.threshold.maxDistance, 0f)
+    }
+
+    @Test
+    fun `one unusual sample does not widen the limit`() {
+        val calibration = calibrator.calibrate(templates(1f, 1.5f, 2f, 50f))
+        assertEquals(1f, calibration.threshold.maxDistance, 0f)
     }
 
     @Test
@@ -55,7 +61,7 @@ class ThresholdCalibratorTest {
     fun `the limit works with the matcher`() {
         val enrolled = templates(1f, 1.5f, 3f)
         val matcher = FaceMatcher(finder, calibrator.calibrate(enrolled).threshold)
-        assertEquals(MatchResult.Child, matcher.match(vectorOf(6f), enrolled))
-        assertEquals(MatchResult.Unknown, matcher.match(vectorOf(6.5f), enrolled))
+        assertEquals(MatchResult.Child, matcher.match(vectorOf(4f), enrolled))
+        assertEquals(MatchResult.Unknown, matcher.match(vectorOf(4.5f), enrolled))
     }
 }

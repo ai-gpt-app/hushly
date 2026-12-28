@@ -31,8 +31,12 @@ internal class ThresholdCalibrator(
         }
         val distances = leaveOneOutDistances(templates.samples)
         val report = LeaveOneOutReport(distances.max(), distances.average().toFloat())
-        return Calibration(ChildMatchThreshold(report.maxGenuineDistance * headroomRatio), report)
+        return Calibration(ChildMatchThreshold(typical(distances) * headroomRatio), report)
     }
+
+    /** The median, so that one unusual sample cannot widen the limit for everyone. */
+    private fun typical(distances: List<Float>): Float =
+        distances.sorted()[(distances.size - 1) / 2]
 
     private fun leaveOneOutDistances(samples: List<FeatureVector>): List<Float> =
         samples.indices.map { index ->

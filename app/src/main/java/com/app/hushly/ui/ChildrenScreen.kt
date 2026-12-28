@@ -12,6 +12,7 @@ internal fun Context.childrenScreen(
     onEnroll: (String) -> Unit,
     onOpen: (String) -> Unit,
     onDeleteAll: () -> Unit,
+    onTest: () -> Unit,
 ): View {
     val page = column()
     page.add(title("Children"))
@@ -28,6 +29,7 @@ internal fun Context.childrenScreen(
             },
         )
     }
+    if (loaded.value.isNotEmpty()) page.add(button("Test recognition", onTest))
     if (loaded.value.size < Config.MAX_CHILDREN) {
         val name = field("New child's name")
         page.add(name)
