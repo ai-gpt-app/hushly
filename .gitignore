@@ -16,3 +16,4 @@
 local.properties
 /.github
 /.kotlin/sessions/kotlin-compiler-4815579273160793808.salive
+/app/release
