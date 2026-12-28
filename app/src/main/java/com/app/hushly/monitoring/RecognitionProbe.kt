@@ -35,7 +35,9 @@ internal class RecognitionProbe(
         val prepared = pipeline.prepareWithStats(detected.image, detected.locations.first())
         val problem = quality.check(prepared.stats)
         if (problem != null) return Probe(prepared.face, "Not compared: $problem", false)
-        return compare(prepared.face, extractor.extract(prepared.face))
+        val seen = compare(prepared.face, extractor.extract(prepared.face))
+        val sharpness = "Sharpness %.1f".format(prepared.stats.sharpness)
+        return Probe(seen.face, "${seen.text}\n$sharpness", seen.isChild)
     }
 
     private fun compare(face: GrayImage, vector: FeatureVector): Probe {

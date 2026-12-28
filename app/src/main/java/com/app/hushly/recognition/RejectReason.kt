@@ -8,4 +8,5 @@ internal enum class RejectReason {
     TooDark,
     TooBright,
     LowContrast,
+    Blurry,
 }

@@ -17,6 +17,7 @@ import com.app.hushly.detection.AndroidFaceFinder
 import com.app.hushly.detection.CapabilityFaceDetector
 import com.app.hushly.detection.HardwareFaceDetector
 import com.app.hushly.detection.PlatformFaceDetector
+import com.app.hushly.detection.WholeFaceDetector
 import com.app.hushly.enrollment.EnrollmentListener
 import com.app.hushly.enrollment.EnrollmentSession
 import com.app.hushly.enrollment.SampleCollector
@@ -138,6 +139,22 @@ internal class AppContainer(private val context: Context) {
         return ChildFrameJudge(describer(), children, finder, ThresholdCalibrator(finder))
     }
 
+    /** Like [describer], but refuses blurred, small and cut off faces. */
+    private fun scanDescriber(): FaceDescriber = FaceDescriber(
+        WholeFaceDetector(
+            CapabilityFaceDetector(
+                HardwareFaceDetector(),
+                PlatformFaceDetector(AndroidFaceFinder(logger)),
+            ),
+        ),
+        PreprocessingPipeline(
+            FaceGeometryNormalizer(),
+            listOf(GammaCorrector(), HistogramEqualizer()),
+        ),
+        UniformLbpExtractor(),
+        FaceQualityGate(Config.MIN_SCAN_SHARPNESS),
+    )
+
     private fun describer(): FaceDescriber {
         val detector = CapabilityFaceDetector(
             HardwareFaceDetector(),
@@ -160,7 +177,7 @@ internal class AppContainer(private val context: Context) {
     fun enrollment(name: String, listener: EnrollmentListener): EnrollmentSession {
         val finder = NearestDistanceFinder(ChiSquareDistance)
         return EnrollmentSession(
-            SampleCollector(describer(), AndroidClock),
+            SampleCollector(scanDescriber(), AndroidClock),
             ThresholdCalibrator(finder),
             children.templatesFor(name),
             listener,

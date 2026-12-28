@@ -36,6 +36,7 @@ internal object EnrollmentText {
         RejectReason.FaceUnusable -> "Move closer and keep your whole face in view."
         RejectReason.TooDark -> "Too dark. Find more light."
         RejectReason.TooBright -> "Too bright. Move away from the light."
+        RejectReason.Blurry -> "Blurred. Hold the phone and the head still."
         RejectReason.LowContrast -> "Picture too flat. Change the lighting."
     }
 }

@@ -34,9 +34,9 @@ internal class ThresholdCalibrator(
         return Calibration(ChildMatchThreshold(typical(distances) * headroomRatio), report)
     }
 
-    /** The median, so that one unusual sample cannot widen the limit for everyone. */
+    /** A high percentile short of the worst, so that unusual samples cannot widen the limit. */
     private fun typical(distances: List<Float>): Float =
-        distances.sorted()[(distances.size - 1) / 2]
+        distances.sorted()[((distances.size - 1) * Config.THRESHOLD_PERCENTILE).toInt()]
 
     private fun leaveOneOutDistances(samples: List<FeatureVector>): List<Float> =
         samples.indices.map { index ->

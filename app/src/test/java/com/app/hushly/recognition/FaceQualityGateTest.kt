@@ -26,6 +26,13 @@ class FaceQualityGateTest {
     }
 
     @Test
+    fun `a scan gate refuses blurred faces`() {
+        val scan = FaceQualityGate(minSharpness = 3f)
+        assertEquals(RejectReason.Blurry, scan.check(BrightnessStats(100f, 40f, 2.9f)))
+        assertNull(scan.check(BrightnessStats(100f, 40f, 3f)))
+    }
+
+    @Test
     fun `darkness is reported before low contrast`() {
         assertEquals(RejectReason.TooDark, check(10f, 0f))
     }

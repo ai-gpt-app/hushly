@@ -52,7 +52,7 @@ object Config {
     /** Child frames in a row that must agree before the child is confirmed. */
     const val REQUIRED_CONSECUTIVE_FRAMES = 5
 
-    /** Calibrated threshold = median leave-one-out distance times this, for natural variation. */
+    /** The limit is the leave-one-out distance at [THRESHOLD_PERCENTILE] times this. */
     const val THRESHOLD_HEADROOM_RATIO = 1.1f
 
     /** Fewest samples per person that leave-one-out testing can work with. */
@@ -304,4 +304,16 @@ object Config {
 
     /** JPEG quality, 0 to 100, of each stored enrollment picture. */
     const val PICTURE_QUALITY = 80
+
+    /** Which leave-one-out distance sets the limit, from 0 (smallest) to 1 (largest). */
+    const val THRESHOLD_PERCENTILE = 0.75f
+
+    /** Scan frames less sharp than this are refused. A guess to tune with the test screen. */
+    const val MIN_SCAN_SHARPNESS = 3f
+
+    /** Smallest face width in a scan frame, as a share of the image width. */
+    const val MIN_SCAN_FACE_WIDTH_RATIO = 0.3f
+
+    /** Space a face must keep from each edge of a scan frame, as a share of the image. */
+    const val SCAN_EDGE_MARGIN_RATIO = 0.03f
 }
