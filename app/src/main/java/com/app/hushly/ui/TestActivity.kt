@@ -16,6 +16,8 @@ import com.app.hushly.camera.CameraListener
 import com.app.hushly.camera.FrameSource
 import com.app.hushly.config.Config
 import com.app.hushly.detection.GrayArgbConverter
+import com.app.hushly.matching.MatchResult
+import com.app.hushly.matching.MatchWindowTracker
 import com.app.hushly.monitoring.Probe
 import com.app.hushly.monitoring.RecognitionProbe
 
@@ -28,7 +30,7 @@ internal class TestActivity : Activity() {
     private val picture by lazy { ImageView(this) }
     private val result: TextView by lazy { label("Look at the phone", 18f) }
     private var source: FrameSource? = null
-    private var streak = 0
+    private val recent = MatchWindowTracker()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -67,13 +69,16 @@ internal class TestActivity : Activity() {
     }
 
     private fun show(seen: Probe) {
-        streak = if (seen.isChild) streak + 1 else 0
+        val isConfirmed =
+            recent.record(if (seen.isChild) MatchResult.Child else MatchResult.Unknown)
         picture.setImageBitmap(seen.face?.let { face ->
             val pixels = GrayArgbConverter.toOpaqueGray(face, face.width)
             Bitmap.createBitmap(pixels, face.width, face.height, Bitmap.Config.ARGB_8888)
         })
-        result.text = "${seen.text}\n\nMatches in a row: $streak " +
-            "(${Config.REQUIRED_CONSECUTIVE_FRAMES} would break the screen)"
+        val outcome = if (isConfirmed) "The screen would break now" else
+            "${Config.REQUIRED_MATCHING_FRAMES} are needed to break the screen"
+        result.text = "${seen.text}\n\nMatches in the last ${Config.MATCH_WINDOW_FRAMES} " +
+            "frames: ${recent.matchCount}\n$outcome"
     }
 
     private companion object {

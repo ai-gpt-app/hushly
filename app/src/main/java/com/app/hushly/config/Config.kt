@@ -50,7 +50,7 @@ object Config {
     const val FEATURE_VECTOR_SIZE = GRID_CELL_COUNT * LBP_BIN_COUNT
 
     /** Child frames in a row that must agree before the child is confirmed. */
-    const val REQUIRED_CONSECUTIVE_FRAMES = 5
+    const val REQUIRED_MATCHING_FRAMES = 5
 
     /** The limit is the leave-one-out distance at [THRESHOLD_PERCENTILE] times this. */
     const val THRESHOLD_HEADROOM_RATIO = 1.1f
@@ -313,4 +313,7 @@ object Config {
 
     /** Fewest pictures a parent must take before a child can be saved. */
     const val MIN_SCAN_SAMPLES = 8
+
+    /** Latest frames in which [REQUIRED_MATCHING_FRAMES] must match. */
+    const val MATCH_WINDOW_FRAMES = 8
 }

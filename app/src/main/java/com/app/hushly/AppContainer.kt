@@ -30,8 +30,8 @@ import com.app.hushly.enrollment.ManualScan
 import com.app.hushly.features.UniformLbpExtractor
 import com.app.hushly.logger.AndroidLogger
 import com.app.hushly.logger.Logger
-import com.app.hushly.matching.ChiSquareDistance
-import com.app.hushly.matching.ConsecutiveMatchTracker
+import com.app.hushly.matching.FaceAreaDistance
+import com.app.hushly.matching.MatchWindowTracker
 import com.app.hushly.matching.NearestDistanceFinder
 import com.app.hushly.matching.ThresholdCalibrator
 import com.app.hushly.monitoring.ChildFrameJudge
@@ -126,14 +126,14 @@ internal class AppContainer(private val context: Context) {
     private fun stateMachine(isScreenOn: Boolean) = MonitorStateMachine(
         AndroidClock,
         settings,
-        ConsecutiveMatchTracker(),
+        MatchWindowTracker(),
         StatePersistingListener(stateStore, logger),
         stateStore.restore(),
         isScreenOn,
     )
 
     private fun frameJudge(): ChildFrameJudge {
-        val finder = NearestDistanceFinder(ChiSquareDistance)
+        val finder = NearestDistanceFinder(FaceAreaDistance)
         return ChildFrameJudge(describer(), children, finder, ThresholdCalibrator(finder))
     }
 
@@ -177,7 +177,7 @@ internal class AppContainer(private val context: Context) {
 
     /** Returns a new probe for the parent's recognition test. */
     fun recognitionProbe(): RecognitionProbe {
-        val finder = NearestDistanceFinder(ChiSquareDistance)
+        val finder = NearestDistanceFinder(FaceAreaDistance)
         val detector = CapabilityFaceDetector(
             HardwareFaceDetector(),
             PlatformFaceDetector(AndroidFaceFinder(logger)),

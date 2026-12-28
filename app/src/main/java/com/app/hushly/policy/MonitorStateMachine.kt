@@ -2,7 +2,7 @@ package com.app.hushly.policy
 
 import com.app.hushly.clock.Clock
 import com.app.hushly.config.Config
-import com.app.hushly.matching.ConsecutiveMatchTracker
+import com.app.hushly.matching.MatchWindowTracker
 import com.app.hushly.matching.MatchResult
 
 /**
@@ -20,7 +20,7 @@ import com.app.hushly.matching.MatchResult
 internal class MonitorStateMachine(
     private val clock: Clock,
     private val settings: PolicySettingsSource,
-    private val tracker: ConsecutiveMatchTracker,
+    private val tracker: MatchWindowTracker,
     private val listener: MonitorStateListener,
     initialState: MonitorState,
     initialScreenOn: Boolean,

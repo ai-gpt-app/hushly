@@ -2,7 +2,7 @@ package com.app.hushly.storage.state
 
 import com.app.hushly.clock.FakeClock
 import com.app.hushly.logger.RecordingLogger
-import com.app.hushly.matching.ConsecutiveMatchTracker
+import com.app.hushly.matching.MatchWindowTracker
 import com.app.hushly.matching.MatchResult
 import com.app.hushly.policy.FakePolicySettingsSource
 import com.app.hushly.policy.MonitorEvent
@@ -55,7 +55,7 @@ class StatePersistingListenerTest {
         val machine = MonitorStateMachine(
             clock,
             FakePolicySettingsSource(PolicySettings(5, 10)),
-            ConsecutiveMatchTracker(),
+            MatchWindowTracker(),
             StatePersistingListener(store, logger),
             MonitorState.Idle,
             false,

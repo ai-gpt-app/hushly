@@ -1,7 +1,7 @@
 package com.app.hushly.policy
 
 import com.app.hushly.clock.FakeClock
-import com.app.hushly.matching.ConsecutiveMatchTracker
+import com.app.hushly.matching.MatchWindowTracker
 import com.app.hushly.matching.MatchResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -18,7 +18,7 @@ class MonitorStateMachineTest {
         initialState: MonitorState = MonitorState.Idle,
         isScreenOn: Boolean = false,
     ) = MonitorStateMachine(
-        clock, settings, ConsecutiveMatchTracker(), listener, initialState, isScreenOn,
+        clock, settings, MatchWindowTracker(), listener, initialState, isScreenOn,
     )
 
     /** Screen on at time 0: state is Watching(0). */
@@ -138,13 +138,19 @@ class MonitorStateMachineTest {
     }
 
     @Test
-    fun `one unknown frame breaks the streak`() {
+    fun `one missed frame does not start the count again`() {
         val machine = verifyingMachine()
         machine.seeChildFrames(4)
         machine.see(MatchResult.Unknown)
-        machine.seeChildFrames(4)
-        assertEquals(MonitorState.Verifying(300_000L), machine.state)
         assertEquals(MonitorState.Triggered, machine.see(MatchResult.Child))
+    }
+
+    @Test
+    fun `matches that are too far apart do not trigger`() {
+        val machine = verifyingMachine()
+        machine.seeChildFrames(4)
+        repeat(4) { machine.see(MatchResult.Unknown) }
+        assertEquals(MonitorState.Verifying(300_000L), machine.see(MatchResult.Child))
     }
 
     @Test
