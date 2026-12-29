@@ -16,6 +16,7 @@ import com.app.hushly.camera.CameraListener
 import com.app.hushly.camera.FrameSource
 import com.app.hushly.config.Config
 import com.app.hushly.detection.GrayArgbConverter
+import com.app.hushly.inference.SpeedTest
 import com.app.hushly.matching.MatchResult
 import com.app.hushly.matching.MatchWindowTracker
 import com.app.hushly.monitoring.Probe
@@ -40,6 +41,7 @@ internal class TestActivity : Activity() {
         page.add(label("Try your child, then other people. The picture is what gets compared."))
         page.addView(picture, picture.dp(PICTURE_DP), picture.dp(PICTURE_DP))
         page.add(result)
+        page.add(button("Time SFace") { timeModel() })
         showScreen(page)
     }
 
@@ -48,6 +50,18 @@ internal class TestActivity : Activity() {
         val camera = container.frameSource(Config.FRAME_INTERVAL_MILLIS)
         source = camera
         camera.start(listener(container.recognitionProbe()))
+    }
+
+    /** The camera stops first, so that it does not slow the measurement. */
+    private fun timeModel() {
+        source?.stop()
+        source = null
+        mainHandler.removeCallbacksAndMessages(null)
+        result.text = "Timing SFace. This can take a minute."
+        Thread {
+            val report = SpeedTest.run(assets.open(MODEL).use { it.readBytes() })
+            runOnUiThread { result.text = report }
+        }.start()
     }
 
     override fun onPause() {
@@ -83,5 +97,6 @@ internal class TestActivity : Activity() {
 
     private companion object {
         const val PICTURE_DP = 220
+        const val MODEL = "model/face_recognition_sface_2021dec.onnx"
     }
 }
