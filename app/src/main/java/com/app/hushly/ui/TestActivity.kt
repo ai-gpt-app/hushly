@@ -3,6 +3,7 @@ package com.app.hushly.ui
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -16,7 +17,7 @@ import com.app.hushly.camera.CameraListener
 import com.app.hushly.camera.FrameSource
 import com.app.hushly.config.Config
 import com.app.hushly.detection.GrayArgbConverter
-import com.app.hushly.inference.SpeedTest
+import com.app.hushly.inference.FaceCheck
 import com.app.hushly.matching.MatchResult
 import com.app.hushly.matching.MatchWindowTracker
 import com.app.hushly.monitoring.Probe
@@ -31,6 +32,9 @@ internal class TestActivity : Activity() {
     private val picture by lazy { ImageView(this) }
     private val result: TextView by lazy { label("Look at the phone", 18f) }
     private var source: FrameSource? = null
+
+    @Volatile
+    private var isCheckWanted = false
     private val recent = MatchWindowTracker()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,7 +45,12 @@ internal class TestActivity : Activity() {
         page.add(label("Try your child, then other people. The picture is what gets compared."))
         page.addView(picture, picture.dp(PICTURE_DP), picture.dp(PICTURE_DP))
         page.add(result)
-        page.add(button("Time SFace") { timeModel() })
+        page.add(
+            button("Try new face finder") {
+                isCheckWanted = true
+                result.text = "Working. This takes a few seconds."
+            },
+        )
         showScreen(page)
     }
 
@@ -52,17 +61,28 @@ internal class TestActivity : Activity() {
         camera.start(listener(container.recognitionProbe()))
     }
 
-    /** The camera stops first, so that it does not slow the measurement. */
-    private fun timeModel() {
+    /** Runs on the camera thread. Shows the next colour frame as the new models see it. */
+    private fun checkNewModels(frame: CameraFrame) {
+        val colour = frame.colour ?: return
+        isCheckWanted = false
+        val outcome = FaceCheck(read(DETECTOR), read(ENCODER)).use {
+            it.check(colour.rotated(frame.uprightRotationDegrees))
+        }
+        mainHandler.post { showCheck(outcome) }
+    }
+
+    private fun showCheck(outcome: FaceCheck.Result) {
         source?.stop()
         source = null
         mainHandler.removeCallbacksAndMessages(null)
-        result.text = "Timing SFace. This can take a minute."
-        Thread {
-            val report = SpeedTest.run(assets.open(MODEL).use { it.readBytes() })
-            runOnUiThread { result.text = report }
-        }.start()
+        picture.setImageBitmap(outcome.face?.let { face ->
+            val pixels = IntArray(face.pixels.size) { face.pixels[it] or Color.BLACK }
+            Bitmap.createBitmap(pixels, face.width, face.height, Bitmap.Config.ARGB_8888)
+        })
+        result.text = outcome.text
     }
+
+    private fun read(model: String): ByteArray = assets.open(model).use { it.readBytes() }
 
     override fun onPause() {
         super.onPause()
@@ -73,6 +93,7 @@ internal class TestActivity : Activity() {
 
     private fun listener(probe: RecognitionProbe) = object : CameraListener {
         override fun onFrame(frame: CameraFrame) {
+            if (isCheckWanted) return checkNewModels(frame)
             val seen = probe.probe(frame)
             mainHandler.post { show(seen) }
         }
@@ -97,6 +118,7 @@ internal class TestActivity : Activity() {
 
     private companion object {
         const val PICTURE_DP = 220
-        const val MODEL = "model/face_recognition_sface_2021dec.onnx"
+        const val DETECTOR = "model/face_detection_yunet_2023mar.onnx"
+        const val ENCODER = "model/face_recognition_sface_2021dec.onnx"
     }
 }

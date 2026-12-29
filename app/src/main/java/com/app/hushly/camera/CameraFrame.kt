@@ -1,6 +1,7 @@
 package com.app.hushly.camera
 
 import com.app.hushly.model.GrayImage
+import com.app.hushly.model.RgbImage
 import com.app.hushly.model.isQuarterTurn
 
 /**
@@ -20,6 +21,7 @@ internal class CameraFrame(
     val sensorSize: ImageSize,
     val hasUsableHardwareDetection: Boolean,
     hardwareFaces: List<HardwareFace>,
+    val colour: RgbImage? = null,
 ) {
     val hardwareFaces: List<HardwareFace> = hardwareFaces.toList()
 

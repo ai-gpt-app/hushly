@@ -1,6 +1,7 @@
 package com.app.hushly.inference
 
 import java.util.concurrent.ExecutorService
+import kotlin.math.exp
 
 /** Runs a [model] on one input. It supports only the steps that SFace uses. */
 internal class Network(private val model: OnnxModel, pool: ExecutorService) {
@@ -12,20 +13,36 @@ internal class Network(private val model: OnnxModel, pool: ExecutorService) {
      *
      * @throws IllegalArgumentException if the model has an unsupported step
      */
-    fun run(image: Tensor): Tensor {
+    fun run(image: Tensor): Tensor =
+        requireNotNull(runAll("data", image)[model.nodes.last().output])
+
+    /**
+     * Runs every step on [image], given to the input called [inputName], and returns the
+     * result of each step by name.
+     */
+    fun runAll(inputName: String, image: Tensor): Map<String, Tensor> {
         val values = HashMap<String, Tensor>(model.weights)
-        values["data"] = image
-        var last = image
+        values[inputName] = image
         for (node in model.nodes) {
-            val inputs = node.inputs.map { requireNotNull(values[it]) { "Missing $it" } }
-            last = step(node, inputs)
-            values[node.output] = last
+            val inputs = node.inputs.filter { it.isNotEmpty() }
+                .map { requireNotNull(values[it]) { "Missing $it" } }
+            values[node.output] = step(node, inputs)
         }
-        return last
+        return values
     }
 
     private fun step(node: Node, inputs: List<Tensor>): Tensor = when (node.type) {
-        "Conv" -> convolution.apply(inputs[0], inputs[1], spec(node))
+        "Conv" -> Layers.addBias(
+            convolution.apply(inputs[0], inputs[1], spec(node)),
+            inputs.getOrNull(2),
+        )
+        "Relu" -> each(inputs[0]) { maxOf(it, 0f) }
+        "Sigmoid" -> each(inputs[0]) { 1f / (1f + exp(-it)) }
+        "Add" -> Layers.sum(inputs[0], inputs[1])
+        "MaxPool" -> Layers.maxPool(inputs[0])
+        "Resize" -> Layers.doubleSize(inputs[0])
+        "Transpose" -> Layers.channelsLast(inputs[0])
+        "Reshape" -> inputs[0]
         "BatchNormalization" ->
             Layers.normalise(inputs[0], inputs[1], inputs[2], inputs[3], inputs[4], node.epsilon)
         "PRelu" -> Layers.parametricRelu(inputs[0], inputs[1])

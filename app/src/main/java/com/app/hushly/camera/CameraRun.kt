@@ -197,7 +197,14 @@ internal class CameraRun(
         )
         val faces = recentFaces.nearest(image.timestamp)
         listener.onFrame(
-            CameraFrame(gray, upright, found.sensorArea, found.hasUsableHardwareDetection, faces),
+            CameraFrame(
+                gray,
+                upright,
+                found.sensorArea,
+                found.hasUsableHardwareDetection,
+                faces,
+                YuvColourConverter.convert(image),
+            ),
         )
     }
 

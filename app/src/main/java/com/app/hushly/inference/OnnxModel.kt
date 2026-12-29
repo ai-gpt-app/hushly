@@ -88,14 +88,18 @@ internal class OnnxModel(val nodes: List<Node>, val weights: Map<String, Tensor>
             val dims = mutableListOf<Long>()
             var name = ""
             var raw = ByteArray(0)
+            var type = FLOAT_TYPE
             while (reader.next()) {
                 when (reader.field) {
                     1 -> reader.longs(dims)
+                    2 -> type = reader.varint()
                     4, 9 -> raw = reader.message().remaining()
                     8 -> name = reader.text()
                     else -> reader.skip()
                 }
             }
+            // Whole number tensors only hold shapes, which this runner does not need.
+            if (type != FLOAT_TYPE) return name to Tensor(intArrayOf(0), FloatArray(0))
             val floats = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer()
             val data = FloatArray(floats.remaining()).also { floats.get(it) }
             val shape = dims.map { it.toInt() }.toIntArray()
@@ -104,6 +108,7 @@ internal class OnnxModel(val nodes: List<Node>, val weights: Map<String, Tensor>
         }
 
         private const val GRAPH = 7
+        private const val FLOAT_TYPE = 1L
         private const val NODE = 1
         private const val INITIALIZER = 5
         private const val DEFAULT_EPSILON = 1e-5f
