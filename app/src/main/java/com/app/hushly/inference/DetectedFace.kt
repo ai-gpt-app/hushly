@@ -11,4 +11,15 @@ internal class DetectedFace(
     val height: Float,
     val points: FloatArray,
     val score: Float,
-)
+) {
+
+    /** The same face on a picture [factor] times as large. */
+    fun scaled(factor: Float): DetectedFace = DetectedFace(
+        left * factor,
+        top * factor,
+        width * factor,
+        height * factor,
+        FloatArray(points.size) { points[it] * factor },
+        score,
+    )
+}

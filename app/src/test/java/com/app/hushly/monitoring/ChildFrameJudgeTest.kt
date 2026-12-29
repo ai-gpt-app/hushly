@@ -4,11 +4,12 @@ import com.app.hushly.detection.cameraFrame
 import com.app.hushly.enrollment.FakeFrameDescriber
 import com.app.hushly.enrollment.rejected
 import com.app.hushly.logger.NoOpLogger
+import com.app.hushly.matching.ChildMatchThreshold
 import com.app.hushly.matching.ChildTemplates
-import com.app.hushly.matching.ChiSquareDistance
+import com.app.hushly.matching.CosineDistance
+import com.app.hushly.matching.FaceMatcher
 import com.app.hushly.matching.MatchResult
 import com.app.hushly.matching.NearestDistanceFinder
-import com.app.hushly.matching.ThresholdCalibrator
 import com.app.hushly.model.FeatureVector
 import com.app.hushly.recognition.DescribeResult
 import com.app.hushly.recognition.RejectReason
@@ -27,12 +28,15 @@ class ChildFrameJudgeTest {
         FakeBlobStorage(),
         AesGcmBlobCipher(FakeSecretKeyProvider(testKey(1)), NoOpLogger),
     )
-    private val finder = NearestDistanceFinder(ChiSquareDistance)
-    private val judge =
-        ChildFrameJudge(describer, children, finder, ThresholdCalibrator(finder))
+    private val judge = ChildFrameJudge(
+        describer,
+        children,
+        FaceMatcher(NearestDistanceFinder(CosineDistance), ChildMatchThreshold(0.28f)),
+    )
 
-    private fun vector(first: Float) =
-        FeatureVector(FloatArray(3776) { if (it == 0) first else 1f })
+    /** A vector of length 1 that points along one axis. */
+    private fun vector(axis: Float) =
+        FeatureVector(FloatArray(128) { if (it == axis.toInt()) 1f else 0f })
 
     private fun enroll() {
         children.templatesFor("Asha").save(ChildTemplates(listOf(vector(1f), vector(2f))))

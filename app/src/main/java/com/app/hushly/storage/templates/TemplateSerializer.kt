@@ -21,7 +21,7 @@ internal object TemplateSerializer {
      * Returns the bytes for [templates].
      *
      * @throws IllegalArgumentException if there are more than [Config.MAX_STORED_TEMPLATES]
-     *     vectors, or a vector is not [Config.FEATURE_VECTOR_SIZE] long
+     *     vectors, or a vector is not [Config.SFACE_VECTOR_SIZE] long
      */
     fun serialize(templates: ChildTemplates): ByteArray {
         val buffer = ByteArrayOutputStream()
@@ -48,7 +48,7 @@ internal object TemplateSerializer {
     }
 
     private fun writeVector(output: DataOutputStream, vector: FeatureVector) {
-        require(vector.size == Config.FEATURE_VECTOR_SIZE) { "Unexpected vector size" }
+        require(vector.size == Config.SFACE_VECTOR_SIZE) { "Unexpected vector size" }
         output.writeInt(vector.size)
         for (index in 0 until vector.size) output.writeFloat(vector.valueAt(index))
     }
@@ -67,7 +67,7 @@ internal object TemplateSerializer {
     }
 
     private fun readVector(input: DataInputStream): FeatureVector {
-        require(input.readInt() == Config.FEATURE_VECTOR_SIZE) { "Bad vector size" }
-        return FeatureVector(FloatArray(Config.FEATURE_VECTOR_SIZE) { input.readFloat() })
+        require(input.readInt() == Config.SFACE_VECTOR_SIZE) { "Bad vector size" }
+        return FeatureVector(FloatArray(Config.SFACE_VECTOR_SIZE) { input.readFloat() })
     }
 }

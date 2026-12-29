@@ -4,6 +4,7 @@ import com.app.hushly.camera.CameraFrame
 import com.app.hushly.config.Config
 import com.app.hushly.matching.ChildTemplates
 import com.app.hushly.model.FeatureVector
+import com.app.hushly.model.RgbImage
 import com.app.hushly.recognition.DescribeResult
 import com.app.hushly.recognition.FrameDescriber
 import com.app.hushly.recognition.RejectReason
@@ -28,16 +29,24 @@ internal class ManualScan(
     val pictures: List<ByteArray>
         get() = samples.map { it.picture }
 
-    /** Takes [frame] as a sample. Returns why it cannot be used, or null once it is taken. */
+    /**
+     * Takes [frame] as a sample, shown by its portrait if [encode] is given, else by [picture].
+     * Returns why it cannot be used, or null once it is taken.
+     */
     @Synchronized
-    fun capture(frame: CameraFrame, picture: ByteArray): RejectReason? =
+    fun capture(
+        frame: CameraFrame,
+        picture: ByteArray,
+        encode: ((RgbImage) -> ByteArray)? = null,
+    ): RejectReason? =
         when (val result = describer.describe(frame)) {
             is DescribeResult.Rejected -> result.reason
             is DescribeResult.Described ->
                 if (result.faceCount > 1) {
                     RejectReason.MultipleFaces
                 } else {
-                    keep(Sample(result.vectors.first(), picture))
+                    val portrait = result.portrait?.let { encode?.invoke(it) }
+                    keep(Sample(result.vectors.first(), portrait ?: picture))
                 }
         }
 

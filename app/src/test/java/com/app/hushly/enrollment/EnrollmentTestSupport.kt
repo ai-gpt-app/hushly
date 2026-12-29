@@ -19,6 +19,6 @@ internal class FakeFrameDescriber(var result: DescribeResult = oneFace()) : Fram
 
 /** A described frame with [faceCount] usable faces and one vector of the storable size. */
 internal fun oneFace(faceCount: Int = 1): DescribeResult =
-    DescribeResult.Described(listOf(FeatureVector(FloatArray(3776) { 0.5f })), faceCount)
+    DescribeResult.Described(listOf(FeatureVector(FloatArray(128) { 0.5f })), faceCount)
 
 internal fun rejected(reason: RejectReason): DescribeResult = DescribeResult.Rejected(reason)

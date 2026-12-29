@@ -85,7 +85,9 @@ internal class EnrollActivity : Activity() {
             mainHandler.post { preview.setImageBitmap(picture) }
             if (!isCaptureWanted) return
             isCaptureWanted = false
-            val problem = scan.capture(frame, compress(picture))
+            val problem = scan.capture(frame, compress(picture)) { portrait ->
+                compress(portrait.toBitmap())
+            }
             mainHandler.post { onCaptured(problem) }
         }
 

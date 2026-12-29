@@ -7,11 +7,10 @@ import kotlin.math.sqrt
 /** Finds faces and their five points with the YuNet model. */
 internal class YuNetDetector(private val network: Network) {
 
-    /** Returns the faces, surest first. The image is cut to multiples of 32 pixels. */
+    /** Returns the faces, surest first. The image is padded to multiples of 32 pixels. */
     fun detect(image: RgbImage): List<DetectedFace> {
-        val width = image.width / BLOCK * BLOCK
-        val height = image.height / BLOCK * BLOCK
-        require(width > 0 && height > 0) { "Image is too small" }
+        val width = (image.width + BLOCK - 1) / BLOCK * BLOCK
+        val height = (image.height + BLOCK - 1) / BLOCK * BLOCK
         val values = network.runAll("input", input(image, width, height))
         val faces = STRIDES.flatMap { decode(values, it, width / it, height / it) }
         return withoutOverlaps(faces.sortedByDescending { it.score })
@@ -20,8 +19,8 @@ internal class YuNetDetector(private val network: Network) {
     /** YuNet takes blue, green and red planes with values from 0 to 255. */
     private fun input(image: RgbImage, width: Int, height: Int): Tensor {
         val data = FloatArray(3 * width * height)
-        for (y in 0 until height) {
-            for (x in 0 until width) {
+        for (y in 0 until image.height) {
+            for (x in 0 until image.width) {
                 val pixel = image.pixels[y * image.width + x]
                 for (plane in 0 until 3) {
                     data[(plane * height + y) * width + x] =

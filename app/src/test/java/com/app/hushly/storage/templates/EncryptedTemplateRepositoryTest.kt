@@ -44,7 +44,7 @@ class EncryptedTemplateRepositoryTest {
     fun `the stored file is encrypted and has the expected size`() {
         repository.save(templates)
         val stored = blobs.files.getValue(Config.TEMPLATES_FILE_NAME)
-        assertEquals(1 + 12 + 45_332 + 16, stored.size)
+        assertEquals(1 + 12 + 1_556 + 16, stored.size)
         assertTrue(!stored.contentEquals(TemplateSerializer.serialize(templates)))
     }
 

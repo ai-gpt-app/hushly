@@ -13,46 +13,39 @@ import com.app.hushly.camera.FrameSource
 import com.app.hushly.camera.FrontCameraLocator
 import com.app.hushly.clock.AndroidClock
 import com.app.hushly.config.Config
-import com.app.hushly.detection.AndroidFaceFinder
-import com.app.hushly.detection.CapabilityFaceDetector
-import com.app.hushly.detection.HardwareFaceDetector
-import com.app.hushly.detection.PlatformFaceDetector
-import com.app.hushly.detection.WholeFaceDetector
-import com.app.hushly.monitoring.MonitoringSwitch
-import com.app.hushly.monitoring.RecognitionProbe
-import com.app.hushly.storage.children.ChildRepository
-import com.app.hushly.storage.children.PictureRepository
-import com.app.hushly.storage.pin.EncryptedPinRepository
-import com.app.hushly.storage.pin.Pbkdf2PinHasher
-import com.app.hushly.storage.pin.PinAttemptPolicy
-import com.app.hushly.storage.pin.PinRepository
 import com.app.hushly.enrollment.ManualScan
-import com.app.hushly.features.UniformLbpExtractor
+import com.app.hushly.inference.FaceEngine
 import com.app.hushly.logger.AndroidLogger
 import com.app.hushly.logger.Logger
-import com.app.hushly.matching.FaceAreaDistance
+import com.app.hushly.matching.ChildMatchThreshold
+import com.app.hushly.matching.CosineDistance
+import com.app.hushly.matching.FaceMatcher
 import com.app.hushly.matching.MatchWindowTracker
 import com.app.hushly.matching.NearestDistanceFinder
-import com.app.hushly.matching.ThresholdCalibrator
 import com.app.hushly.monitoring.ChildFrameJudge
 import com.app.hushly.monitoring.HandlerScheduler
 import com.app.hushly.monitoring.MonitorController
 import com.app.hushly.monitoring.MonitorStatusListener
-import com.app.hushly.overlay.BrokenScreenOverlay
+import com.app.hushly.monitoring.MonitoringSwitch
+import com.app.hushly.monitoring.RecognitionProbe
 import com.app.hushly.overlay.BrokenScreenEffects
+import com.app.hushly.overlay.BrokenScreenOverlay
 import com.app.hushly.overlay.LookPicker
 import com.app.hushly.policy.MonitorEvent
 import com.app.hushly.policy.MonitorState
 import com.app.hushly.policy.MonitorStateMachine
-import com.app.hushly.preprocessing.FaceGeometryNormalizer
-import com.app.hushly.preprocessing.GammaCorrector
-import com.app.hushly.preprocessing.HistogramEqualizer
-import com.app.hushly.preprocessing.PreprocessingPipeline
-import com.app.hushly.recognition.FaceDescriber
 import com.app.hushly.recognition.FaceQualityGate
+import com.app.hushly.recognition.SFaceDescriber
 import com.app.hushly.storage.blob.FileBlobStorage
+import com.app.hushly.storage.children.ChildRepository
+import com.app.hushly.storage.children.PictureRepository
 import com.app.hushly.storage.crypto.AesGcmBlobCipher
 import com.app.hushly.storage.crypto.KeystoreSecretKeyProvider
+import com.app.hushly.storage.pin.EncryptedPinRepository
+import com.app.hushly.storage.pin.Pbkdf2PinHasher
+import com.app.hushly.storage.pin.PinAttemptPolicy
+import com.app.hushly.storage.pin.PinRepository
+import com.app.hushly.storage.result.StorageResult
 import com.app.hushly.storage.settings.EncryptedSettingsRepository
 import com.app.hushly.storage.settings.SettingsRepository
 import com.app.hushly.storage.state.EncryptedMonitorStateStore
@@ -92,6 +85,10 @@ internal class AppContainer(private val context: Context) {
     init {
         // The single child format is no longer read, so its face data must not stay behind.
         blobs.delete(Config.TEMPLATES_FILE_NAME)
+        if (blobs.read(Config.OLD_CHILDREN_FILE_NAME) is StorageResult.Success) {
+            blobs.delete(Config.OLD_CHILDREN_FILE_NAME)
+            pictures.deleteAll()
+        }
     }
 
     /** Returns a new controller that continues from the saved state. */
@@ -132,70 +129,40 @@ internal class AppContainer(private val context: Context) {
         isScreenOn,
     )
 
+    private val engine by lazy {
+        FaceEngine(
+            asset("face_detection_yunet_2023mar.onnx"),
+            asset("face_recognition_sface_2021dec.onnx"),
+        )
+    }
+
+    private val finder = NearestDistanceFinder(CosineDistance)
+
+    private fun asset(name: String): ByteArray =
+        context.assets.open("model/$name").use { it.readBytes() }
+
     private fun frameJudge(): ChildFrameJudge {
-        val finder = NearestDistanceFinder(FaceAreaDistance)
-        return ChildFrameJudge(describer(), children, finder, ThresholdCalibrator(finder))
+        val threshold = ChildMatchThreshold(1f - Config.SFACE_MIN_SIMILARITY)
+        return ChildFrameJudge(describer(), children, FaceMatcher(finder, threshold))
     }
 
-    /** Like [describer], but refuses blurred, small and cut off faces. */
-    private fun scanDescriber(): FaceDescriber = FaceDescriber(
-        WholeFaceDetector(
-            CapabilityFaceDetector(
-                HardwareFaceDetector(),
-                PlatformFaceDetector(AndroidFaceFinder(logger)),
-            ),
-        ),
-        PreprocessingPipeline(
-            FaceGeometryNormalizer(),
-            listOf(GammaCorrector(), HistogramEqualizer()),
-        ),
-        UniformLbpExtractor(),
-        FaceQualityGate(Config.MIN_SCAN_SHARPNESS),
-    )
+    private fun describer() = SFaceDescriber({ engine }, FaceQualityGate())
 
-    private fun describer(): FaceDescriber {
-        val detector = CapabilityFaceDetector(
-            HardwareFaceDetector(),
-            PlatformFaceDetector(AndroidFaceFinder(logger)),
-        )
-        val pipeline = PreprocessingPipeline(
-            FaceGeometryNormalizer(),
-            listOf(GammaCorrector(), HistogramEqualizer()),
-        )
-        return FaceDescriber(detector, pipeline, UniformLbpExtractor(), FaceQualityGate())
+    /** Returns a new, empty scan of the child called [name]. */
+    fun scan(name: String): ManualScan {
+        val quality = FaceQualityGate(Config.MIN_SCAN_SHARPNESS)
+        val describer = SFaceDescriber({ engine }, quality, isScan = true)
+        return ManualScan(describer, children.templatesFor(name))
     }
+
+    /** Returns a new probe for the parent's recognition test. */
+    fun recognitionProbe(): RecognitionProbe = RecognitionProbe(describer(), children, finder)
 
     /** The saved state of the monitor. */
     fun monitorState(): MonitorState = stateStore.restore()
 
     /** The clock that the saved state's times refer to. */
     fun nowMillis(): Long = AndroidClock.elapsedRealtimeMillis()
-
-    /** Returns a new, empty scan of the child called [name]. */
-    fun scan(name: String): ManualScan =
-        ManualScan(scanDescriber(), children.templatesFor(name))
-
-    /** Returns a new probe for the parent's recognition test. */
-    fun recognitionProbe(): RecognitionProbe {
-        val finder = NearestDistanceFinder(FaceAreaDistance)
-        val detector = CapabilityFaceDetector(
-            HardwareFaceDetector(),
-            PlatformFaceDetector(AndroidFaceFinder(logger)),
-        )
-        val pipeline = PreprocessingPipeline(
-            FaceGeometryNormalizer(),
-            listOf(GammaCorrector(), HistogramEqualizer()),
-        )
-        return RecognitionProbe(
-            detector,
-            pipeline,
-            UniformLbpExtractor(),
-            FaceQualityGate(),
-            children,
-            finder,
-            ThresholdCalibrator(finder),
-        )
-    }
 
     /** Returns a new front camera that gives a frame at most every [intervalMillis]. */
     fun frameSource(intervalMillis: Long): FrameSource {

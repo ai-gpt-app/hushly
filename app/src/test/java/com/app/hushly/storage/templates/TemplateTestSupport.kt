@@ -7,7 +7,7 @@ import org.junit.Assert.assertEquals
 
 /** Builds a full-size vector whose values start at [seed] and rise by 0.001 per position. */
 internal fun fullVector(seed: Float): FeatureVector =
-    FeatureVector(FloatArray(Config.FEATURE_VECTOR_SIZE) { seed + it * 0.001f })
+    FeatureVector(FloatArray(Config.SFACE_VECTOR_SIZE) { seed + it * 0.001f })
 
 /** Fails unless both lists hold the same vectors in the same order. */
 internal fun assertSameVectors(expected: List<FeatureVector>, actual: List<FeatureVector>) {

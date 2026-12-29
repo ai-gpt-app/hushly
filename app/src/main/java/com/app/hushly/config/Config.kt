@@ -279,7 +279,7 @@ object Config {
     const val VIBRATION_MILLIS = 350L
 
     /** File name of the encrypted list of children. */
-    const val CHILDREN_FILE_NAME = "children.bin"
+    const val CHILDREN_FILE_NAME = "children-sface.bin"
 
     /** Most children that can be enrolled. */
     const val MAX_CHILDREN = 6
@@ -316,4 +316,16 @@ object Config {
 
     /** Latest frames in which [REQUIRED_MATCHING_FRAMES] must match. */
     const val MATCH_WINDOW_FRAMES = 8
+
+    /** File of the children scanned with the earlier method, deleted on start. */
+    const val OLD_CHILDREN_FILE_NAME = "children.bin"
+
+    /** Numbers in one SFace description. */
+    const val SFACE_VECTOR_SIZE = 128
+
+    /** Cosine similarity from which two faces are taken as the same person. */
+    const val SFACE_MIN_SIMILARITY = 0.72f
+
+    /** Most faces of one frame that are described. Each costs time. */
+    const val MAX_ENCODED_FACES = 2
 }

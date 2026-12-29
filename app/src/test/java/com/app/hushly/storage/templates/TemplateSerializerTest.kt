@@ -32,7 +32,7 @@ class TemplateSerializerTest {
 
     @Test
     fun `the byte length matches the hand-computed layout`() {
-        assertEquals(45_332, TemplateSerializer.serialize(templates).size)
+        assertEquals(1_556, TemplateSerializer.serialize(templates).size)
     }
 
     @Test
