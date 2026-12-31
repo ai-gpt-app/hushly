@@ -24,7 +24,9 @@ internal object BrightnessMeter {
 
     /** Returns the mean and the (population) standard deviation of the pixels of [image]. */
     fun measure(image: GrayImage): BrightnessStats {
-        val values = image.pixelValues()
+        val values = IntArray(image.width * image.height) {
+            image.pixelAt(it % image.width, it / image.width)
+        }
         val mean = values.average()
         val variance = values.sumOf { (it - mean) * (it - mean) } / values.size
         return BrightnessStats(mean.toFloat(), sqrt(variance).toFloat(), sharpness(image))

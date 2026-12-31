@@ -1,6 +1,6 @@
 package com.app.hushly.monitoring
 
-import com.app.hushly.detection.cameraFrame
+import com.app.hushly.camera.cameraFrame
 import com.app.hushly.enrollment.FakeFrameDescriber
 import com.app.hushly.enrollment.rejected
 import com.app.hushly.logger.NoOpLogger

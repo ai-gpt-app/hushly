@@ -1,14 +1,14 @@
 package com.app.hushly.enrollment
 
-import com.app.hushly.detection.cameraFrame
+import com.app.hushly.camera.cameraFrame
 import com.app.hushly.logger.NoOpLogger
 import com.app.hushly.recognition.RejectReason
 import com.app.hushly.storage.blob.FakeBlobStorage
+import com.app.hushly.storage.children.ChildRepository
 import com.app.hushly.storage.crypto.AesGcmBlobCipher
 import com.app.hushly.storage.crypto.FakeSecretKeyProvider
 import com.app.hushly.storage.crypto.testKey
 import com.app.hushly.storage.result.StorageResult
-import com.app.hushly.storage.templates.EncryptedTemplateRepository
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -21,11 +21,8 @@ class ManualScanTest {
     private val blobs = FakeBlobStorage()
     private val scan = ManualScan(
         describer,
-        EncryptedTemplateRepository(
-            blobs,
-            AesGcmBlobCipher(FakeSecretKeyProvider(testKey(1)), NoOpLogger),
-            NoOpLogger,
-        ),
+        ChildRepository(blobs, AesGcmBlobCipher(FakeSecretKeyProvider(testKey(1)), NoOpLogger))
+            .templatesFor("Asha"),
     )
 
     private fun capture(id: Int) = scan.capture(cameraFrame(), byteArrayOf(id.toByte()))

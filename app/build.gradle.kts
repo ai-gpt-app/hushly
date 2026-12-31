@@ -25,6 +25,8 @@ android {
 
     buildTypes {
         release {
+            // For installing on the family's own phones. A published build needs its own key.
+            signingConfig = signingConfigs.getByName("debug")
             isDebuggable = false
             optimization {
                 enable = true

@@ -25,11 +25,9 @@ import com.app.hushly.camera.CameraFrame
 import com.app.hushly.camera.CameraListener
 import com.app.hushly.camera.FrameSource
 import com.app.hushly.config.Config
-import com.app.hushly.detection.GrayArgbConverter
 import com.app.hushly.enrollment.ManualScan
 import com.app.hushly.enrollment.PoseGuide
 import com.app.hushly.enrollment.PoseHint
-import com.app.hushly.preprocessing.GrayImageRotator
 import com.app.hushly.recognition.RejectReason
 import com.app.hushly.storage.result.StorageResult
 import java.io.ByteArrayOutputStream
@@ -81,7 +79,8 @@ internal class EnrollActivity : Activity() {
 
     private val listener = object : CameraListener {
         override fun onFrame(frame: CameraFrame) {
-            val picture = toBitmap(frame)
+            val colour = frame.colour ?: return
+            val picture = colour.rotated(frame.uprightRotationDegrees).toBitmap()
             mainHandler.post { preview.setImageBitmap(picture) }
             if (!isCaptureWanted) return
             isCaptureWanted = false
@@ -197,12 +196,6 @@ internal class EnrollActivity : Activity() {
             repeatCount = ValueAnimator.INFINITE
             start()
         }
-    }
-
-    private fun toBitmap(frame: CameraFrame): Bitmap {
-        val image = GrayImageRotator.rotate(frame.image, frame.uprightRotationDegrees)
-        val pixels = GrayArgbConverter.toOpaqueGray(image, image.width)
-        return Bitmap.createBitmap(pixels, image.width, image.height, Bitmap.Config.ARGB_8888)
     }
 
     private fun compress(frame: Bitmap): ByteArray {

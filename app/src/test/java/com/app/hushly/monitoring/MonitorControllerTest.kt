@@ -2,7 +2,7 @@ package com.app.hushly.monitoring
 
 import com.app.hushly.camera.CameraError
 import com.app.hushly.clock.FakeClock
-import com.app.hushly.detection.cameraFrame
+import com.app.hushly.camera.cameraFrame
 import com.app.hushly.matching.MatchWindowTracker
 import com.app.hushly.matching.MatchResult
 import com.app.hushly.policy.FakePolicySettingsSource

@@ -19,59 +19,8 @@ object Config {
     /** Highest value of a grayscale pixel. The lowest is 0. */
     const val MAX_PIXEL_VALUE = 255
 
-    /** Number of neighbours around a pixel, and so the number of bits in an LBP code. */
-    const val LBP_NEIGHBOUR_COUNT = 8
-
-    /** Number of distinct LBP codes: 2 to the power of [LBP_NEIGHBOUR_COUNT]. */
-    const val LBP_CODE_COUNT = 256
-
-    /** Number of histogram bins: 58 uniform patterns plus one shared bin for the rest. */
-    const val LBP_BIN_COUNT = 59
-
-    /** Bin shared by all non-uniform codes. It is the last bin. */
-    const val LBP_NON_UNIFORM_BIN = LBP_BIN_COUNT - 1
-
-    /** A code is uniform when its bits, read in a circle, switch 0/1 at most this often. */
-    const val MAX_UNIFORM_TRANSITIONS = 2
-
-    /** Pixels skipped on every image edge, because they lack 8 neighbours. */
-    const val LBP_BORDER = 1
-
-    /** Smallest image side that still has one pixel with 8 neighbours. */
-    const val LBP_MIN_IMAGE_SIDE = 2 * LBP_BORDER + 1
-
-    /** The face is split into this many cells per side (a square grid). */
-    const val GRID_CELLS_PER_SIDE = 8
-
-    /** Total number of grid cells. */
-    const val GRID_CELL_COUNT = GRID_CELLS_PER_SIDE * GRID_CELLS_PER_SIDE
-
-    /** Length of the face description: one histogram per cell. */
-    const val FEATURE_VECTOR_SIZE = GRID_CELL_COUNT * LBP_BIN_COUNT
-
     /** Child frames in a row that must agree before the child is confirmed. */
     const val REQUIRED_MATCHING_FRAMES = 5
-
-    /** The limit is the leave-one-out distance at [THRESHOLD_PERCENTILE] times this. */
-    const val THRESHOLD_HEADROOM_RATIO = 1.1f
-
-    /** Fewest samples per person that leave-one-out testing can work with. */
-    const val MIN_CALIBRATION_SAMPLES = 2
-
-    /** Width and height, in pixels, of the normalised face handed to feature extraction. */
-    const val FACE_SIZE = 128
-
-    /** Number of grayscale levels: every value from 0 to [MAX_PIXEL_VALUE]. */
-    const val PIXEL_LEVEL_COUNT = MAX_PIXEL_VALUE + 1
-
-    /** Distance from a pixel's top-left corner to its centre, in pixels. */
-    const val PIXEL_CENTER_OFFSET = 0.5f
-
-    /**
-     * Gamma exponent. Below 1 brightens dark areas, above 1 darkens them.
-     * A starting guess, to be tuned on real faces.
-     */
-    const val GAMMA_VALUE = 0.5f
 
     /** Longest time, in minutes, the camera stays on for one check before giving up. */
     const val VERIFY_WINDOW_MINUTES = 2
@@ -93,9 +42,6 @@ object Config {
 
     /** First byte of every sealed blob, so the format can change later. */
     const val SEALED_FORMAT_VERSION: Byte = 1
-
-    /** Most templates stored per person. Stops corrupt data from asking for huge lists. */
-    const val MAX_STORED_TEMPLATES_PER_PERSON = 50
 
     /** Name of the Android Keystore provider. */
     const val KEYSTORE_PROVIDER = "AndroidKeyStore"
@@ -186,38 +132,8 @@ object Config {
     /** Minimum interval in milliseconds between delivered camera frames. */
     const val CAMERA_THROTTLE_MILLIS = 1_000L
 
-    /** Lowest score, from 1 to 100, at which a face reported by the phone is trusted. */
-    const val MIN_HARDWARE_FACE_SCORE = 50
-
-    /** Smallest face width, as a share of the upright image width. Smaller faces are ignored. */
-    const val MIN_FACE_WIDTH_RATIO = 0.2f
-
     /** Largest relative difference between two image shapes that still counts as the same. */
     const val MAX_ASPECT_RATIO_DIFFERENCE = 0.02f
-
-    /** Eyes closer together than this share of the face width are not trusted. */
-    const val MIN_EYE_DISTANCE_RATIO = 0.2f
-
-    /** Lowest confidence, from 0 to 1, at which a face found by the platform detector counts. */
-    const val MIN_PLATFORM_CONFIDENCE = 0.4f
-
-    /** A face box is this many times as wide as the distance between the eyes. */
-    const val EYE_DISTANCE_TO_FACE_WIDTH = 2.5f
-
-    /** The eye line sits this share of the way down a face box, measured from the top. */
-    const val EYE_LINE_POSITION = 0.4f
-
-    /** One half, used to find centres and middles. */
-    const val HALF = 0.5f
-
-    /** Most faces handled in one frame. The largest are kept. */
-    const val MAX_DETECTED_FACES = 4
-
-    /** Most faces the platform detector searches for. */
-    const val PLATFORM_MAX_FACES = MAX_DETECTED_FACES
-
-    /** The ARGB colour of opaque black. Gray pixels are built by adding their value to it. */
-    const val OPAQUE_BLACK_ARGB = 0xFF000000.toInt()
 
     /** One quarter of a full turn, in degrees. */
 
@@ -298,9 +214,6 @@ object Config {
 
     /** JPEG quality, 0 to 100, of each stored enrollment picture. */
     const val PICTURE_QUALITY = 80
-
-    /** Which leave-one-out distance sets the limit, from 0 (smallest) to 1 (largest). */
-    const val THRESHOLD_PERCENTILE = 0.75f
 
     /** Scan frames less sharp than this are refused. A guess to tune with the test screen. */
     const val MIN_SCAN_SHARPNESS = 3f
