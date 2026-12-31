@@ -3,6 +3,7 @@ package com.app.hushly.ui
 import android.app.Activity
 import android.os.Build
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsets
 import android.widget.ScrollView
 
@@ -43,7 +44,8 @@ internal fun Activity.showScreen(content: View) {
     val scroll = ScrollView(this)
     scroll.isFillViewport = true
     scroll.addView(content)
-    scroll.setBackgroundColor(Palette(this).page)
+    scroll.background = GlowBackground(Palette(this).page)
     scroll.keepClearOfSystemBars()
     setContentView(scroll)
+    (content as? ViewGroup)?.riseIn()
 }

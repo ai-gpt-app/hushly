@@ -13,6 +13,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -21,16 +22,16 @@ internal class Palette(context: Context) {
     private val isNight = context.resources.configuration.uiMode and
         Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
     val text = if (isNight) Color.WHITE else 0xFF1D1B33.toInt()
-    val page = if (isNight) 0xFF12111C.toInt() else 0xFFF5F4FB.toInt()
-    val card = if (isNight) 0xFF1F1D2E.toInt() else Color.WHITE
+    val page = if (isNight) 0xFF0C0C18.toInt() else 0xFFF7F8FF.toInt()
+    val card = if (isNight) 0xE61C1C2E.toInt() else 0xF2FFFFFF.toInt()
     val muted = if (isNight) 0xFFB4B1CC.toInt() else 0xFF6B6885.toInt()
     val accent = 0xFF5B4BDB.toInt()
-    val accentEnd = 0xFF8E5CF0.toInt()
+    val accentEnd = 0xFFC45FC4.toInt()
 }
 
 internal fun View.rounded(colour: Int): GradientDrawable = GradientDrawable().apply {
     setColor(colour)
-    cornerRadius = dp(24).toFloat()
+    cornerRadius = dp(28).toFloat()
 }
 
 internal fun Context.column(): LinearLayout = LinearLayout(this).apply {
@@ -51,8 +52,9 @@ internal fun Context.label(content: String, size: Float = 16f): TextView = TextV
     setTextColor(Palette(context).text)
 }
 
-internal fun Context.title(content: String): TextView = label(content, 28f).apply {
+internal fun Context.title(content: String): TextView = label(content, 34f).apply {
     typeface = Typeface.DEFAULT_BOLD
+    colourful()
 }
 
 /** A round "!" button that explains an option. */
@@ -87,9 +89,25 @@ internal fun Context.withHelp(content: View, topic: String, explanation: String)
     return row
 }
 
+/** An icon in a coloured circle. */
+private fun Context.badge(icon: Int): View {
+    val palette = Palette(this)
+    val image = ImageView(this)
+    image.setImageResource(icon)
+    image.background = GradientDrawable(
+        GradientDrawable.Orientation.TL_BR,
+        intArrayOf(palette.accent, palette.accentEnd),
+    ).apply { shape = GradientDrawable.OVAL }
+    image.setPadding(image.dp(12), image.dp(12), image.dp(12), image.dp(12))
+    val params = LinearLayout.LayoutParams(image.dp(52), image.dp(52))
+    params.marginEnd = image.dp(16)
+    image.layoutParams = params
+    return image
+}
+
 /** A large tappable card with an icon, a heading, a line of detail and help. */
 internal fun Context.card(
-    icon: String,
+    icon: Int,
     heading: String,
     detail: String,
     explanation: String,
@@ -100,7 +118,7 @@ internal fun Context.card(
     texts.addView(label(detail, 14f).apply { setTextColor(Palette(context).muted) })
     val row = LinearLayout(this)
     row.gravity = Gravity.CENTER_VERTICAL
-    row.addView(label(icon, 28f).apply { setPadding(0, 0, dp(16), 0) })
+    row.addView(badge(icon))
     row.addView(texts)
     val card = withHelp(row, heading, explanation)
     val palette = Palette(this)
@@ -120,8 +138,12 @@ internal fun Context.button(content: String, action: () -> Unit): Button = Butto
     isAllCaps = false
     textSize = 17f
     setTextColor(Color.WHITE)
-    background = rounded(Palette(context).accent)
-    minHeight = dp(52)
+    val palette = Palette(context)
+    background = rounded(palette.accent).apply {
+        orientation = GradientDrawable.Orientation.LEFT_RIGHT
+        colors = intArrayOf(palette.accent, palette.accentEnd)
+    }
+    minHeight = dp(56)
     stateListAnimator = null
     setOnClickListener { action() }
 }
