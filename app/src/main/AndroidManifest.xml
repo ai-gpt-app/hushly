@@ -60,6 +60,9 @@
                 android:name=".ui.TestActivity"
                 android:exported="false"
                 android:screenOrientation="portrait" />
+        <meta-data
+                android:name="isMonitoringTool"
+                android:value="child_monitoring" />
     </application>
 
 </manifest>

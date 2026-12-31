@@ -11,8 +11,8 @@ import android.view.MotionEvent
 import android.view.View
 
 /**
- * A broken screen. It takes every touch and shows no reaction. [onTap] receives the
- * corner touched, if any, and the event time. [onEmergency] is the emergency button.
+ * A broken screen. It takes every touch and shows no reaction. [onTap] receives the corner
+ * touched, if any, and the event time. [onEmergency] is the emergency button.
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
 internal class BrokenScreenView(

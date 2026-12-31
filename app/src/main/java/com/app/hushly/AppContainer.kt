@@ -27,6 +27,7 @@ import com.app.hushly.monitoring.HandlerScheduler
 import com.app.hushly.monitoring.MonitorController
 import com.app.hushly.monitoring.MonitorStatusListener
 import com.app.hushly.monitoring.MonitoringSwitch
+import com.app.hushly.monitoring.ParentChoices
 import com.app.hushly.monitoring.RecognitionProbe
 import com.app.hushly.overlay.BrokenScreenEffects
 import com.app.hushly.overlay.BrokenScreenOverlay
@@ -72,6 +73,7 @@ internal class AppContainer(private val context: Context) {
     val children = ChildRepository(blobs, cipher)
     val pictures = PictureRepository(context.filesDir, blobs, cipher)
     val monitoring = MonitoringSwitch(context)
+    val choices = ParentChoices(context)
     val pins: PinRepository = EncryptedPinRepository(
         blobs,
         cipher,

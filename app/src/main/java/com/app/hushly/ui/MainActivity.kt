@@ -53,9 +53,19 @@ internal class MainActivity : Activity() {
     }
 
     private fun showHome() {
+        if (!container.choices.hasConsented) {
+            showScreen(consentScreen(::agree, ::finish))
+            return
+        }
         isUnlocked = true
         open(Page.Home)
         askForPermissions()
+    }
+
+    private fun agree() {
+        container.choices.hasConsented = true
+        showHome()
+        startIfReady()
     }
 
     private fun open(next: Page) {
@@ -163,7 +173,8 @@ internal class MainActivity : Activity() {
     }
 
     private fun startIfReady() {
-        val isReady = container.monitoring.isWanted &&
+        val isReady = container.choices.hasConsented &&
+            container.monitoring.isWanted &&
             hasPermission(Manifest.permission.CAMERA) &&
             isAccessibilityOn()
         if (isReady) startForegroundService(serviceIntent())
